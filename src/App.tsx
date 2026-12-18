@@ -84,14 +84,6 @@ export default function App() {
           <div className="flex items-center gap-4">
             <button
               type="button"
-              onClick={() => setActiveTab('booster')}
-              className="text-amber-400 hover:text-amber-300 font-semibold transition-colors"
-            >
-              KBZPay VIP: 09420236393
-            </button>
-            <span aria-hidden="true">·</span>
-            <button
-              type="button"
               onClick={() => setLang(lang === 'en' ? 'my' : 'en')}
               className="hover:text-indigo-400 transition-colors font-medium font-myanmar"
             >
