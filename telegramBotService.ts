@@ -98,6 +98,13 @@ const MAIN_KEYBOARD = {
       { text: '🌐 Web App ဖွင့်ရန် (Mini App)', web_app: { url: APP_URL } },
       { text: '🚀 Browser ဖြင့် ဖွင့်ရန်', url: APP_URL },
     ],
+    [
+      { text: '📡 MM Channel Hub', url: 'https://t.me/MMChannelHubBot' },
+      { text: '🤖 MYANMAR AI HUB', url: 'https://t.me/myanmar_ai_hub_bot' },
+    ],
+    [
+      { text: '🛍️ H-Premium Store', url: 'https://t.me/h_premiumstorebot' },
+    ],
   ],
 };
 

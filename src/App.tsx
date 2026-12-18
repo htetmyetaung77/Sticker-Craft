@@ -5,6 +5,7 @@ import { GifMaker } from './components/GifMaker';
 import { TelegramBotChat } from './components/TelegramBotChat';
 import { InviteFriends } from './components/InviteFriends';
 import { AdminPanel } from './components/AdminPanel';
+import { OurBots } from './components/OurBots';
 import { StickerItem, Language } from './types';
 import { INITIAL_PRESETS } from './utils/stickerPresets';
 import { translations } from './utils/translations';
@@ -62,6 +63,8 @@ export default function App() {
           />
         )}
       </main>
+
+      <OurBots lang={lang} />
 
       {/* Clean Footer */}
       <footer className="border-t border-slate-900 bg-slate-950/80 py-8 px-4 sm:px-6 lg:px-8">
