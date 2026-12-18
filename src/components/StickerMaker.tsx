@@ -38,10 +38,9 @@ import {
 interface StickerMakerProps {
   lang: Language;
   onAddToPack: (sticker: StickerItem) => void;
-  onNavigateToBooster?: () => void;
 }
 
-export const StickerMaker: React.FC<StickerMakerProps> = ({ lang, onAddToPack, onNavigateToBooster }) => {
+export const StickerMaker: React.FC<StickerMakerProps> = ({ lang, onAddToPack }) => {
   const t = translations[lang];
 
   // State

@@ -1,11 +1,11 @@
 import React from 'react';
-import { Sparkles, Image as ImageIcon, Film, Rocket, Languages, Send, Gift } from 'lucide-react';
+import { Sparkles, Image as ImageIcon, Film, Languages, Send, Gift } from 'lucide-react';
 import { Language } from '../types';
 import { translations } from '../utils/translations';
 
 interface NavbarProps {
-  activeTab: 'stickers' | 'gif' | 'bot-chat' | 'booster' | 'invite';
-  setActiveTab: (tab: 'stickers' | 'gif' | 'bot-chat' | 'booster' | 'invite') => void;
+  activeTab: 'stickers' | 'gif' | 'bot-chat' | 'invite';
+  setActiveTab: (tab: 'stickers' | 'gif' | 'bot-chat' | 'invite') => void;
   lang: Language;
   setLang: (lang: Language) => void;
   freeTrialsLeft: number;
@@ -33,7 +33,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               StickerCraft
             </span>
             <span className="text-[10px] text-slate-400 font-medium">
-              & Booster Studio
+              & GIF Studio
             </span>
           </div>
         </div>
@@ -82,23 +82,6 @@ export const Navbar: React.FC<NavbarProps> = ({
           </button>
 
           <button
-            onClick={() => setActiveTab('booster')}
-            className={`flex items-center gap-2 rounded-lg px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap transition-all ${
-              activeTab === 'booster'
-                ? 'bg-indigo-600 text-white shadow-sm'
-                : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/50'
-            }`}
-          >
-            <Rocket className="h-4 w-4" />
-            <span>{t.navBooster}</span>
-            {freeTrialsLeft > 0 ? (
-              <span className="ml-1 rounded-md bg-amber-500/20 text-amber-300 border border-amber-500/30 px-1.5 py-0.2 text-[10px] font-bold">
-                {lang === 'my' ? 'အစမ်း ၁ ကြိမ်' : 'Free Trial'}
-              </span>
-            ) : null}
-          </button>
-
-          <button
             onClick={() => setActiveTab('invite')}
             className={`flex items-center gap-2 rounded-lg px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap transition-all ${
               activeTab === 'invite'
@@ -109,20 +92,13 @@ export const Navbar: React.FC<NavbarProps> = ({
             <Gift className="h-4 w-4 text-amber-400" />
             <span className="font-myanmar">{lang === 'my' ? 'သူငယ်ချင်း ဖိတ်ခေါ်မည်' : 'Invite Friends'}</span>
             <span className="ml-0.5 rounded-md bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-1.5 py-0.2 text-[10px] font-bold">
-              +Trial
+              Share
             </span>
           </button>
         </nav>
 
-        {/* Zone 3: Primary Actions (Language toggle + Booster Quick Access) */}
+        {/* Zone 3: Primary Actions (Language toggle) */}
         <div className="flex items-center gap-2.5">
-          <button
-            onClick={() => setActiveTab('booster')}
-            className="hidden sm:flex items-center gap-1.5 rounded-lg border border-amber-500/30 bg-amber-950/20 px-3 py-1.5 text-xs font-medium text-amber-300 hover:bg-amber-950/40 transition-colors"
-          >
-            <Rocket className="h-3.5 w-3.5 text-amber-400" />
-            <span>{freeTrialsLeft > 0 ? (lang === 'my' ? `အစမ်း ${freeTrialsLeft} ကြိမ်ရ` : `${freeTrialsLeft} Free Trial`) : (lang === 'my' ? 'ဝယ်ယူရန်' : 'Buy Credits')}</span>
-          </button>
 
           <button
             onClick={() => setLang(lang === 'en' ? 'my' : 'en')}
@@ -163,15 +139,6 @@ export const Navbar: React.FC<NavbarProps> = ({
         >
           <Send className="h-3.5 w-3.5 text-sky-400" />
           <span>{lang === 'my' ? 'Bot စမ်းသပ်ခန်း' : 'Bot Chat'}</span>
-        </button>
-        <button
-          onClick={() => setActiveTab('booster')}
-          className={`flex items-center gap-1.5 rounded-md px-3 py-1 text-xs font-medium whitespace-nowrap ${
-            activeTab === 'booster' ? 'bg-indigo-600 text-white' : 'text-slate-400'
-          }`}
-        >
-          <Rocket className="h-3.5 w-3.5" />
-          <span>{t.navBooster}</span>
         </button>
         <button
           onClick={() => setActiveTab('invite')}

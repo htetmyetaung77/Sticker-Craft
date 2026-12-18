@@ -3,17 +3,16 @@ import { Navbar } from './components/Navbar';
 import { StickerMaker } from './components/StickerMaker';
 import { GifMaker } from './components/GifMaker';
 import { TelegramBotChat } from './components/TelegramBotChat';
-import { TelegramBooster } from './components/TelegramBooster';
 import { InviteFriends } from './components/InviteFriends';
 import { AdminPanel } from './components/AdminPanel';
 import { StickerItem, Language } from './types';
 import { INITIAL_PRESETS } from './utils/stickerPresets';
 import { translations } from './utils/translations';
-import { Sparkles, Heart, Rocket } from 'lucide-react';
+
 
 export default function App() {
   const [lang, setLang] = useState<Language>('my'); // Default to Myanmar as requested
-  const [activeTab, setActiveTab] = useState<'stickers' | 'gif' | 'bot-chat' | 'booster' | 'invite'>('stickers');
+  const [activeTab, setActiveTab] = useState<'stickers' | 'gif' | 'bot-chat' | 'invite'>('stickers');
   const [freeTrialsRemaining, setFreeTrialsRemaining] = useState(1);
 
   const t = translations[lang];
@@ -39,7 +38,6 @@ export default function App() {
           <StickerMaker
             lang={lang}
             onAddToPack={() => {}}
-            onNavigateToBooster={() => setActiveTab('booster')}
           />
         )}
 
@@ -50,21 +48,16 @@ export default function App() {
         {activeTab === 'bot-chat' && (
           <TelegramBotChat
             lang={lang}
-            onNavigateToBooster={() => setActiveTab('booster')}
             onNavigateToSticker={() => setActiveTab('stickers')}
           />
         )}
 
-        {activeTab === 'booster' && (
-          <TelegramBooster lang={lang} />
-        )}
 
         {activeTab === 'invite' && (
           <InviteFriends
             lang={lang}
             freeTrialsRemaining={freeTrialsRemaining}
             onAddFreeTrial={(count = 1) => setFreeTrialsRemaining((prev) => prev + count)}
-            onNavigateToBooster={() => setActiveTab('booster')}
             onNavigateToStickers={() => setActiveTab('stickers')}
           />
         )}
@@ -78,7 +71,7 @@ export default function App() {
             <span aria-hidden="true">·</span>
             <span>AI Sticker & GIF Engine</span>
             <span aria-hidden="true">·</span>
-            <span>Telegram Channel Booster Hub</span>
+            <span>Telegram Sticker Bot</span>
           </div>
 
           <div className="flex items-center gap-4">

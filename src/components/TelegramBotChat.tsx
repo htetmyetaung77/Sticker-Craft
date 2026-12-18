@@ -2,7 +2,6 @@ import React, { useState, useRef, useEffect } from 'react';
 import { 
   Send, 
   Sparkles, 
-  Rocket, 
   Crown, 
   ExternalLink, 
   Download, 
@@ -22,7 +21,6 @@ import { generateStickerSvg, MYANMAR_STICKER_PHRASES } from '../utils/stickerPre
 
 interface TelegramBotChatProps {
   lang: Language;
-  onNavigateToBooster: () => void;
   onNavigateToSticker: () => void;
 }
 
@@ -38,7 +36,6 @@ interface ChatMessage {
 
 export const TelegramBotChat: React.FC<TelegramBotChatProps> = ({
   lang,
-  onNavigateToBooster,
   onNavigateToSticker,
 }) => {
   const [messages, setMessages] = useState<ChatMessage[]>([
@@ -46,13 +43,12 @@ export const TelegramBotChat: React.FC<TelegramBotChatProps> = ({
       id: 'msg-1',
       sender: 'bot',
       text: lang === 'my' 
-        ? '✨ မင်္ဂလာပါ! <b>StickerCraft & Booster Bot (@sticker_craftt_bot)</b> တိုက်ရိုက် စမ်းသပ်ခန်းမှ ကြိုဆိုပါသည်။\n\nTelegram စတစ်ကာ အလန်းစားများ ထုတ်လုပ်ရန်၊ ချန်နယ်များအတွက် Boost စမ်းသပ်ရန်နှင့် VIP အတွဲများ ဝယ်ယူရန် အောက်ပါ ခလုတ်များကို နှိပ်ပါ သို့မဟုတ် စာတို ရိုက်ပို့ပေးပါ:'
-        : '✨ Welcome to <b>StickerCraft & Booster Bot (@sticker_craftt_bot)</b> Live Studio!\n\nGenerate expressive Telegram stickers, test channel boosting, or unlock VIP packs below:',
+        ? '✨ မင်္ဂလာပါ! <b>StickerCraft Bot (@sticker_craftt_bot)</b> တိုက်ရိုက် စမ်းသပ်ခန်းမှ ကြိုဆိုပါသည်။\n\nTelegram စတစ်ကာ အလန်းစားများ ထုတ်လုပ်ရန်နှင့် VIP ဝယ်ယူရန် အောက်ပါ ခလုတ်များကို နှိပ်ပါ သို့မဟုတ် စာတို ရိုက်ပို့ပေးပါ:'
+        : '✨ Welcome to <b>StickerCraft Bot (@sticker_craftt_bot)</b> Live Studio!\n\nGenerate expressive Telegram stickers or unlock VIP below:',
       timestamp: 'Just now',
       buttons: [
         { label: '🎨 AI Sticker ထုတ်မည်', action: 'gen_sticker' },
-        { label: '🚀 Channel Boost စမ်းမည်', action: 'boost_trial' },
-        { label: '👑 VIP ဝယ်ယူရန် (Wave/AYA)', action: 'view_vip' },
+        { label: '👑 VIP ဝယ်ယူရန်', action: 'view_vip' },
       ],
     },
   ]);
@@ -97,7 +93,6 @@ export const TelegramBotChat: React.FC<TelegramBotChatProps> = ({
             buttons: [
               { label: '🔥 မိုက်တယ်ဟေ့', action: 'phrase_cool' },
               { label: '❤️ ချစ်တယ်နော်', action: 'phrase_love' },
-              { label: '🚀 Channel Boost', action: 'boost_trial' },
               { label: '👥 Referral Program', action: 'show_ref' },
               { label: '⭐ Customer Reviews', action: 'show_reviews' },
             ],
@@ -109,11 +104,15 @@ export const TelegramBotChat: React.FC<TelegramBotChatProps> = ({
           {
             id: 'bot-' + Date.now(),
             sender: 'bot',
-            text: `🎁 <b>Referral Program (သူငယ်ချင်း ဖိတ်ခေါ်ပြီး Views အခမဲ့ယူပါ)</b>\n\nသင့်အတွက် သီးသန့် Invite Link:\n<code>https://ais-pre-ls3yecemf76tbwr4phxm4y-806907607118.asia-east1.run.app?ref=USER_VIP882</code>\n\n🎯 <b>ဆုလာဘ် အစီအစဉ်များ:</b>\n• ၁ ဦး ဖိတ်လျှင်: <b>+250 Free Views</b>\n• ၅ ဦး ဖိတ်လျှင်: <b>+1,500 Views & VIP Pack</b>\n• ၁၀ ဦး ဖိတ်လျှင်: <b>+5,000 Views & Pro Partner</b>\n\n💰 ဝယ်ယူမှုတိုင်းအတွက် 15% ကော်မရှင် (Wave / AYA) ရရှိပါမည်!`,
+            text: `🎁 <b>သူငယ်ချင်းတွေကို မျှဝေပါ</b>
+
+StickerCraft link:
+<code>https://stickercraft-gif-studio.onrender.com</code>
+
+AI Sticker နဲ့ GIF တွေ အတူတူ ထုတ်ကြရအောင်!`,
             timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
             buttons: [
               { label: '📋 Link ကူးယူမည်', action: 'copy_ref_bot' },
-              { label: '🚀 Channel Boost စမ်းမည်', action: 'boost_trial' },
             ],
           },
         ]);
@@ -123,76 +122,31 @@ export const TelegramBotChat: React.FC<TelegramBotChatProps> = ({
           {
             id: 'bot-' + Date.now(),
             sender: 'bot',
-            text: `⭐ <b>သုံးစွဲသူများ၏ အမှန်တကယ် သုံးသပ်ချက်များ (Customer Reviews)</b>\n⭐⭐⭐⭐⭐ <b>4.9 / 5.0</b> (သုံးသပ်ချက် ၁,၂၈၀+ ခု)\n\n👤 <b>ကိုသန့်ဇင်ဦး (Crypto Trader):</b>\n<i>"Wave နဲ့ ၃,၀၀၀ တန် သွင်းပြီး စမ်းတာ ၁၀ မိနစ်အတွင်း views ၁၀၀၀ ကျော် တက်လာတယ်။ စတစ်ကာတွေရော အလန်းပဲ!"</i> ⭐⭐⭐⭐⭐\n\n👤 <b>မယုယုနွယ် (Online Shop):</b>\n<i>"reactions လေးတွေပါ လာထည့်ပေးလို့ post တွေ လူပိုစိတ်ဝင်စားလာတယ်။ 5 stars ရှင့်!"</i> ⭐⭐⭐⭐⭐\n\n👤 <b>ကိုမင်းခန့် (Gaming Guild Owner):</b>\n<i>"09779944100 ကို ငွေလွှဲပြီး မိနစ်ပိုင်းအတွင်း active ဖြစ်သွားတယ် 👍"</i> ⭐⭐⭐⭐⭐`,
+            text: `⭐ <b>StickerCraft</b>
+
+AI Sticker နဲ့ GIF တွေ ထုတ်ပြီး Telegram မှာ သုံးနိုင်ပါသည်။`,
             timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
             buttons: [
-              { label: '⚡ Telegram Booster သို့ သွားမည်', action: 'nav_booster' },
               { label: '🎨 စတစ်ကာ ထုတ်မည်', action: 'gen_sticker' },
             ],
           },
         ]);
       } else if (text.toLowerCase().includes('boost') || text.includes('/boost')) {
-        const orderId = 'TB-' + Math.floor(10000 + Math.random() * 90000);
-        const boostMsgId = 'boost-' + Date.now();
-        
-        // Initial 15% progress
-        setMessages((prev) => [
-          ...prev,
-          {
-            id: boostMsgId,
-            sender: 'bot',
-            text: `🚀 <b>Channel Boost အော်ဒါ စတင်ပါပြီ!</b>\n\n🎯 <b>Target:</b> <code>@my_channel</code>\n📦 <b>Order ID:</b> <code>${orderId}</code>\n⚡ <b>အခြေအနေ:</b> စတင် ဆောင်ရွက်နေဆဲ (15%)\n📊 <b>Delivered:</b> 150 / 1,000 Views\n⏱️ <b>Speed:</b> 350 views/min\n\n<i>ခေတ္တစောင့်ဆိုင်းပေးပါ...</i>`,
-            timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-          },
-        ]);
-
-        // 65% progress after 2.2s
-        setTimeout(() => {
-          setMessages((prev) =>
-            prev.map((m) =>
-              m.id === boostMsgId
-                ? {
-                    ...m,
-                    text: `⚡ <b>Channel Boost ပို့ဆောင်နေဆဲ...</b>\n\n🎯 <b>Target:</b> <code>@my_channel</code>\n📦 <b>Order ID:</b> <code>${orderId}</code>\n⚡ <b>အခြေအနေ:</b> ပို့ဆောင်နေဆဲ (65%)\n📊 <b>Delivered:</b> 650 / 1,000 Views\n⏱️ <b>Speed:</b> 500 views/min\n\n<i>မကြာမီ ပြီးစီးပါမည်...</i>`,
-                  }
-                : m
-            )
-          );
-
-          // 100% completed after 2.5s
-          setTimeout(() => {
-            setMessages((prev) =>
-              prev.map((m) =>
-                m.id === boostMsgId
-                  ? {
-                      ...m,
-                      text: `✅ <b>Channel Boost အောင်မြင်စွာ ပို့ဆောင်ပြီးပါပြီ!</b> 🎉\n\n🎯 <b>Target:</b> <code>@my_channel</code>\n📦 <b>Order ID:</b> <code>${orderId}</code>\n⚡ <b>အခြေအနေ:</b> <b>Completed (100% အပြည့်)</b>\n📊 <b>Delivered:</b> 1,000 / 1,000 Views Delivered!\n✨ <b>Reactions:</b> +250 Added\n\n<i>ထပ်မံ Boost ပြုလုပ်လိုပါက Telegram Booster သို့ သွားရောက်နိုင်ပါသည်။</i>`,
-                      buttons: [
-                        { label: '🚀 နောက်ထပ် Boost ပြုလုပ်မည်', action: 'boost_trial' },
-                        { label: '👑 VIP ဝယ်ယူရန် (Wave/AYA)', action: 'view_vip' },
-                      ],
-                    }
-                  : m
-              )
-            );
-            confetti({
-              particleCount: 45,
-              spread: 70,
-              origin: { y: 0.6 },
-              colors: ['#06b6d4', '#10b981', '#f59e0b'],
-            });
-          }, 2500);
-        }, 2200);
+        setMessages((prev) => [...prev, {
+          id: 'bot-' + Date.now(), sender: 'bot',
+          text: 'ℹ️ Channel Booster feature ကို ဖယ်ရှားလိုက်ပါပြီ။ AI Sticker နဲ့ GIF ပဲ ထုတ်နိုင်ပါသည်။',
+          timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+          buttons: [{ label: '🎨 စတစ်ကာ ထုတ်မည်', action: 'gen_sticker' }],
+        }]);
       } else if (text === '/daily' || text.includes('bonus') || text.includes('ဘောနပ်စ်')) {
         setMessages((prev) => [
           ...prev,
           {
             id: 'bot-' + Date.now(),
             sender: 'bot',
-            text: '🎁 <b>နေ့စဉ် Bonus Boost Credits ရရှိပါပြီ!</b> 🎉\n\n✨ <b>+250 Free Views & +50 Reactions</b> ကို သင်၏ အကောင့်ထဲသို့ ထည့်သွင်းပေးလိုက်ပါပြီ!\n\nအသုံးပြုရန် အောက်ပါ ခလုတ်ကို နှိပ်ပါ:',
+            text: '🎁 <b>နေ့စဉ် Sticker အကြံဉာဏ်</b>\n\nဒီနေ့ စတစ်ကာ အသစ်တစ်ခု ထုတ်ကြည့်ပါ!',
             timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
             buttons: [
-              { label: '🚀 Channel သို့ Boost သုံးမည်', action: 'boost_trial' },
               { label: '🎨 စတစ်ကာ ထုတ်မည်', action: 'gen_sticker' },
             ],
           },
@@ -220,7 +174,6 @@ export const TelegramBotChat: React.FC<TelegramBotChatProps> = ({
             timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
             buttons: [
               { label: '🎲 နောက်တစ်ခု ထပ်ထုတ်မည်', action: 'random_again' },
-              { label: '🚀 Channel Boost စမ်းမည်', action: 'boost_trial' },
             ],
           },
         ]);
@@ -230,7 +183,7 @@ export const TelegramBotChat: React.FC<TelegramBotChatProps> = ({
           {
             id: 'bot-' + Date.now(),
             sender: 'bot',
-            text: '👑 <b>VIP Premium Packages (Wave Pay / AYA Pay)</b>\n\n• <b>Starter Pack</b>: 3,000 MMK (VIP စတစ်ကာများ အားလုံးဖွင့်လှစ်ခွင့်)\n• <b>Pro Growth</b>: 10,000 MMK (VIP + 5,000 Views Boost)\n\n📲 <b>ငွေလွှဲရန် နံပါတ်: 09779944100</b>\n(Wave Pay / AYA Pay)\n\nငွေလွှဲပြီးပါက Transaction ID ရိုက်ပို့ပေးပါက ချက်ချင်း အတည်ပြုပေးပါမည်!',
+            text: '👑 <b>VIP Premium</b>\n\n💰 ၁ လ = <b>10,000 MMK</b>\nKBZPay / WavePay / AYA Pay ဖြင့် ဝယ်ယူနိုင်ပါသည်။ Web App ထဲက VIP payment form မှာ screenshot တင်ပါ — Admin စစ်ပြီးမှ VIP ပွင့်ပါမည်။',
             timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
             buttons: [{ label: '📋 ဖုန်းနံပါတ် 09779944100 ကူးယူမည်', action: 'copy_vip_phone' }],
           },
@@ -252,7 +205,6 @@ export const TelegramBotChat: React.FC<TelegramBotChatProps> = ({
             timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
             buttons: [
               { label: '✨ နောက်တစ်ခု ထပ်ထုတ်မည်', action: 'gen_sticker' },
-              { label: '🚀 Channel Boost စမ်းမည်', action: 'boost_trial' },
             ],
           },
         ]);
@@ -272,7 +224,7 @@ export const TelegramBotChat: React.FC<TelegramBotChatProps> = ({
     } else if (action === 'phrase_laugh') {
       handleSendMessage('ဟဲဟဲ 😂');
     } else if (action === 'boost_trial') {
-      handleSendMessage('/boost @my_telegram_channel');
+      handleSendMessage('/boost');
     } else if (action === 'show_ref') {
       handleSendMessage('/ref');
     } else if (action === 'show_reviews') {
@@ -283,8 +235,6 @@ export const TelegramBotChat: React.FC<TelegramBotChatProps> = ({
       alert(lang === 'my' ? 'Referral Link ကို ကူးယူပြီးပါပြီ!' : 'Copied referral link!');
     } else if (action === 'view_vip') {
       handleSendMessage('/vip');
-    } else if (action === 'nav_booster') {
-      onNavigateToBooster();
     } else if (action === 'copy_vip_phone') {
       navigator.clipboard.writeText('09779944100');
       alert(lang === 'my' ? '09779944100 ကို ကူးယူပြီးပါပြီ (Wave / AYA Pay)' : 'Copied 09779944100 to clipboard!');
@@ -325,7 +275,7 @@ export const TelegramBotChat: React.FC<TelegramBotChatProps> = ({
             <p className="text-xs text-slate-400 flex items-center gap-2 mt-0.5">
               <span className="text-emerald-400 font-medium">● 24/7 Online</span>
               <span>·</span>
-              <span>Telegram Sticker & Booster Engine</span>
+              <span>Telegram Sticker & GIF Engine</span>
             </p>
           </div>
         </div>

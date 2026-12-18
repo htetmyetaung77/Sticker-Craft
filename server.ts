@@ -474,26 +474,9 @@ Output JSON with an array of 6 keyframes:
     }
   });
 
-  // Telegram Bot & Booster Simulation Endpoint
-  app.post('/api/telegram-boost', (req: Request, res: Response) => {
-    const { targetChannel, service, amount, reactionEmoji } = req.body;
-
-    if (!targetChannel) {
-      return res.status(400).json({ error: 'Target channel is required' });
-    }
-
-    const orderId = 'TB-' + Math.random().toString(36).substring(2, 9).toUpperCase();
-    res.json({
-      success: true,
-      orderId,
-      service,
-      targetChannel,
-      amount: Number(amount) || 100,
-      reactionEmoji: reactionEmoji || '🔥',
-      status: 'processing',
-      estimatedSeconds: 8,
-      timestamp: Date.now(),
-    });
+  // Retired fake booster endpoint
+  app.post('/api/telegram-boost', (_req: Request, res: Response) => {
+    return res.status(410).json({ success: false, error: 'Channel Booster feature has been removed.' });
   });
 
   // Deployment configuration guide endpoint

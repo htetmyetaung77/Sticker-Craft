@@ -99,28 +99,7 @@ export interface GifProject {
   caption: string;
 }
 
-export interface BoostingOrder {
-  id: string;
-  service: 'views' | 'reactions' | 'members' | 'votes';
-  targetChannel: string;
-  amount: number;
-  reactionEmoji?: string;
-  status: 'pending' | 'processing' | 'completed';
-  progress: number;
-  timestamp: number;
-  isTrial?: boolean;
-}
 
-export interface BoostPlan {
-  id: string;
-  nameEn: string;
-  nameMy: string;
-  priceMMK: number;
-  views: number;
-  reactions: number;
-  members?: number;
-  popular?: boolean;
-}
 
 export interface PaymentSubmission {
   id: string;
