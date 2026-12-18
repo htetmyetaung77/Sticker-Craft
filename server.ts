@@ -1,9 +1,20 @@
-import express, { Request, Response } from 'express';
+import express, { NextFunction, Request, Response } from 'express';
 import { GoogleGenAI } from '@google/genai';
 import dotenv from 'dotenv';
 import path from 'path';
+import crypto from 'crypto';
 import { fileURLToPath } from 'url';
 import { startTelegramBotService } from './telegramBotService';
+import {
+  createVipRequest,
+  decideVipRequest,
+  getStats,
+  getVipRequest,
+  hasDatabase,
+  incrementCounter,
+  listVipRequests,
+  setTelegramFileId,
+} from './adminStore';
 
 dotenv.config();
 
@@ -34,7 +45,16 @@ function escapeHtml(value: string): string {
 
 async function startServer() {
   const app = express();
+  app.set('trust proxy', 1);
   app.use(express.json({ limit: '25mb' }));
+
+  // Page visit counter (home + admin page loads only)
+  app.use((req: Request, _res: Response, next: NextFunction) => {
+    if (req.method === 'GET' && (req.path === '/' || req.path === '/admin')) {
+      void incrementCounter('visits');
+    }
+    next();
+  });
 
   // API Health Check
   app.get('/api/health', (_req: Request, res: Response) => {
@@ -42,8 +62,141 @@ async function startServer() {
       status: 'ok',
       hasApiKey: !!apiKey,
       hasBotToken: !!TELEGRAM_BOT_TOKEN,
+      hasDatabase: hasDatabase(),
+      adminConfigured: !!process.env.ADMIN_PASSWORD,
       timestamp: Date.now(),
     });
+  });
+
+  // ---------- Admin Panel auth ----------
+  const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || '';
+  const sessionSecret = process.env.SESSION_SECRET
+    || (ADMIN_PASSWORD ? crypto.createHash('sha256').update('stickercraft-admin:' + ADMIN_PASSWORD).digest('hex') : '');
+  const SESSION_COOKIE = 'sc_admin_session';
+  const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+
+  function signSession(): string {
+    const payload = Buffer.from(JSON.stringify({ exp: Date.now() + SESSION_TTL_MS })).toString('base64url');
+    const sig = crypto.createHmac('sha256', sessionSecret).update(payload).digest('base64url');
+    return `${payload}.${sig}`;
+  }
+
+  function verifySession(token: string | undefined): boolean {
+    if (!token || !sessionSecret) return false;
+    const [payload, sig] = token.split('.');
+    if (!payload || !sig) return false;
+    const expected = crypto.createHmac('sha256', sessionSecret).update(payload).digest('base64url');
+    const a = Buffer.from(sig);
+    const b = Buffer.from(expected);
+    if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return false;
+    try {
+      const data = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
+      return typeof data.exp === 'number' && data.exp > Date.now();
+    } catch {
+      return false;
+    }
+  }
+
+  function sessionFromRequest(req: Request): string | undefined {
+    const auth = req.headers.authorization || '';
+    if (auth.startsWith('Bearer ')) return auth.slice(7);
+    const cookie = req.headers.cookie || '';
+    for (const part of cookie.split(';')) {
+      const [k, ...rest] = part.trim().split('=');
+      if (k === SESSION_COOKIE) return decodeURIComponent(rest.join('='));
+    }
+    return undefined;
+  }
+
+  function requireAdmin(req: Request, res: Response, next: NextFunction) {
+    if (!ADMIN_PASSWORD) {
+      return res.status(503).json({ success: false, error: 'Admin Panel is not configured yet. Set ADMIN_PASSWORD in Render Environment. / Admin Panel မပြင်ဆင်ရသေးပါ။' });
+    }
+    if (!verifySession(sessionFromRequest(req))) {
+      return res.status(401).json({ success: false, error: 'Unauthorized. Please log in. / Login ဝင်ပါ။' });
+    }
+    next();
+  }
+
+  const loginAttempts = new Map<string, number[]>();
+  app.post('/api/admin/login', (req: Request, res: Response) => {
+    if (!ADMIN_PASSWORD) {
+      return res.status(503).json({ success: false, error: 'Admin Panel is not configured yet. Set ADMIN_PASSWORD in Render Environment. / Admin Panel မပြင်ဆင်ရသေးပါ။ Render Environment မှာ ADMIN_PASSWORD ထည့်ပါ။' });
+    }
+    const ip = req.ip || req.socket.remoteAddress || 'unknown';
+    const now = Date.now();
+    const hits = (loginAttempts.get(ip) || []).filter((t) => now - t < 15 * 60 * 1000);
+    if (hits.length >= 5) {
+      return res.status(429).json({ success: false, error: 'Too many login attempts. Wait 15 minutes. / Login ကြိုးစားမှု များနေပါသည်။ ၁၅ မိနစ် စောင့်ပါ။' });
+    }
+    const given = String(req.body?.password || '');
+    const givenHash = crypto.createHash('sha256').update(given).digest();
+    const realHash = crypto.createHash('sha256').update(ADMIN_PASSWORD).digest();
+    if (!crypto.timingSafeEqual(givenHash, realHash)) {
+      hits.push(now);
+      loginAttempts.set(ip, hits);
+      return res.status(401).json({ success: false, error: 'Wrong password. / Password မှားနေပါသည်။' });
+    }
+    loginAttempts.delete(ip);
+    const token = signSession();
+    res.setHeader('Set-Cookie', `${SESSION_COOKIE}=${encodeURIComponent(token)}; HttpOnly; Path=/; Max-Age=${SESSION_TTL_MS / 1000}; SameSite=Lax${isProd ? '; Secure' : ''}`);
+    return res.json({ success: true });
+  });
+
+  app.post('/api/admin/logout', (_req: Request, res: Response) => {
+    res.setHeader('Set-Cookie', `${SESSION_COOKIE}=; HttpOnly; Path=/; Max-Age=0; SameSite=Lax${isProd ? '; Secure' : ''}`);
+    return res.json({ success: true });
+  });
+
+  app.get('/api/admin/me', requireAdmin, (_req: Request, res: Response) => {
+    return res.json({ success: true, admin: true, persistent: hasDatabase() });
+  });
+
+  app.get('/api/admin/stats', requireAdmin, async (_req: Request, res: Response) => {
+    return res.json({ success: true, stats: await getStats() });
+  });
+
+  app.get('/api/admin/requests', requireAdmin, async (req: Request, res: Response) => {
+    const status = ['pending', 'approved', 'rejected'].includes(String(req.query.status)) ? String(req.query.status) : undefined;
+    const requests = await listVipRequests(status);
+    return res.json({ success: true, requests });
+  });
+
+  app.get('/api/admin/requests/:id', requireAdmin, async (req: Request, res: Response) => {
+    const request = await getVipRequest(String(req.params.id));
+    if (!request) return res.status(404).json({ success: false, error: 'Request not found.' });
+    return res.json({ success: true, request });
+  });
+
+  const decideHandler = (status: 'approved' | 'rejected') => async (req: Request, res: Response) => {
+    const existing = await getVipRequest(String(req.params.id));
+    if (!existing) return res.status(404).json({ success: false, error: 'Request not found.' });
+    if (existing.status !== 'pending') {
+      return res.status(409).json({ success: false, error: `Already ${existing.status}. / ဆုံးဖြတ်ပြီးသား ဖြစ်နေပါသည်။`, request: { ...existing, screenshot: null } });
+    }
+    const updated = await decideVipRequest(existing.id, status);
+    return res.json({ success: true, request: updated ? { ...updated, screenshot: null } : null });
+  };
+  app.post('/api/admin/requests/:id/approve', requireAdmin, decideHandler('approved'));
+  app.post('/api/admin/requests/:id/reject', requireAdmin, decideHandler('rejected'));
+
+  app.get('/api/admin/vip-users', requireAdmin, async (_req: Request, res: Response) => {
+    const approved = await listVipRequests('approved');
+    const users = approved.map((r) => {
+      const approvedAt = r.decidedAt || r.createdAt;
+      const expiry = new Date(new Date(approvedAt).getTime() + 30 * 24 * 60 * 60 * 1000);
+      return {
+        id: r.id,
+        senderName: r.senderName,
+        senderPhone: r.senderPhone,
+        method: r.method,
+        amount: r.amount,
+        approvedAt,
+        expiresAt: expiry.toISOString(),
+        active: expiry.getTime() > Date.now(),
+      };
+    });
+    return res.json({ success: true, users });
   });
 
   // Telegram Bot Info endpoint (Real Telegram API Proxy)
@@ -126,11 +279,24 @@ async function startServer() {
     if (shotBuffer.length === 0 || shotBuffer.length > 5 * 1024 * 1024) {
       return res.status(400).json({ success: false, error: 'Screenshot must be under 5MB. / Screenshot က 5MB ထက် မကြီးရပါ။' });
     }
-    if (!TELEGRAM_BOT_TOKEN) {
-      return res.status(503).json({ success: false, error: 'Payment requests are temporarily unavailable. Please contact @player00h on Telegram. / ခဏတာ ပို့လို့ မရပါ။ Telegram @player00h ကို ဆက်သွယ်ပါ။' });
-    }
-
     const requestId = 'VIP-' + Math.random().toString(36).substring(2, 8).toUpperCase();
+    // Persist first so the Admin Panel always has the request, then notify Telegram.
+    try {
+      await createVipRequest({
+        id: requestId,
+        method: String(method || 'kbzpay'),
+        senderName: name,
+        senderPhone: phone,
+        transactionId: txn,
+        amount: 10000,
+        screenshot: String(screenshot),
+      });
+    } catch (err: any) {
+      console.error('VIP request store failed:', err?.message || err);
+      if (!TELEGRAM_BOT_TOKEN) {
+        return res.status(503).json({ success: false, error: 'Payment requests are temporarily unavailable. Please contact @player00h on Telegram. / ခဏတာ ပို့လို့ မရပါ။ Telegram @player00h ကို ဆက်သွယ်ပါ။' });
+      }
+    }
     const timeYangon = new Date().toLocaleString('en-GB', { timeZone: 'Asia/Yangon', hour12: false });
     const caption = [
       `👑 <b>VIP Payment Request (${payMethod.name})</b>`,
@@ -146,21 +312,26 @@ async function startServer() {
       `🕐 ${timeYangon} (Asia/Yangon)`,
       '',
       `⚠️ Please verify the transfer in ${payMethod.name} before activating VIP.`,
+      '🛠️ Admin Panel: https://stickercraft-gif-studio.onrender.com/admin',
     ].join('\n').slice(0, 1024);
 
-    try {
-      const form = new FormData();
-      form.append('chat_id', String(ADMIN_TELEGRAM_ID));
-      form.append('caption', caption);
-      form.append('parse_mode', 'HTML');
-      form.append('photo', new Blob([shotBuffer], { type: `image/${shotMatch[1]}` }), `payment-${requestId}.${shotMatch[1] === 'jpeg' ? 'jpg' : shotMatch[1]}`);
-      const tgRes = await fetch(`https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendPhoto`, { method: 'POST', body: form });
-      const tgData: any = await tgRes.json().catch(() => ({}));
-      if (!tgRes.ok || !tgData.ok) {
-        return res.status(502).json({ success: false, error: 'Could not deliver your request. Please contact @player00h on Telegram. / ပို့လို့ မရပါ။ Telegram @player00h ကို ဆက်သွယ်ပါ။' });
+    // Telegram notification is best-effort now that the request is stored.
+    if (TELEGRAM_BOT_TOKEN) {
+      try {
+        const form = new FormData();
+        form.append('chat_id', String(ADMIN_TELEGRAM_ID));
+        form.append('caption', caption);
+        form.append('parse_mode', 'HTML');
+        form.append('photo', new Blob([shotBuffer], { type: `image/${shotMatch[1]}` }), `payment-${requestId}.${shotMatch[1] === 'jpeg' ? 'jpg' : shotMatch[1]}`);
+        const tgRes = await fetch(`https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendPhoto`, { method: 'POST', body: form });
+        const tgData: any = await tgRes.json().catch(() => ({}));
+        const photos = tgData?.result?.photo;
+        if (Array.isArray(photos) && photos.length > 0) {
+          await setTelegramFileId(requestId, photos[photos.length - 1].file_id);
+        }
+      } catch (err: any) {
+        console.error('VIP Telegram notify failed (request still stored):', err?.message || err);
       }
-    } catch {
-      return res.status(502).json({ success: false, error: 'Could not deliver your request. Please contact @player00h on Telegram. / ပို့လို့ မရပါ။ Telegram @player00h ကို ဆက်သွယ်ပါ။' });
     }
 
     return res.json({
@@ -232,6 +403,7 @@ Provide a JSON object with:
         }
       }
 
+      void incrementCounter('generations');
       return res.json({
         success: true,
         data: aiEnhanced,
@@ -291,6 +463,7 @@ Output JSON with an array of 6 keyframes:
         }
       }
 
+      void incrementCounter('generations');
       return res.json({
         success: true,
         frames: framePlan,

@@ -5,6 +5,7 @@ import { GifMaker } from './components/GifMaker';
 import { TelegramBotChat } from './components/TelegramBotChat';
 import { TelegramBooster } from './components/TelegramBooster';
 import { InviteFriends } from './components/InviteFriends';
+import { AdminPanel } from './components/AdminPanel';
 import { StickerItem, Language } from './types';
 import { INITIAL_PRESETS } from './utils/stickerPresets';
 import { translations } from './utils/translations';
@@ -16,6 +17,10 @@ export default function App() {
   const [freeTrialsRemaining, setFreeTrialsRemaining] = useState(1);
 
   const t = translations[lang];
+
+  if (typeof window !== 'undefined' && window.location.pathname === '/admin') {
+    return <AdminPanel />;
+  }
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col font-sans selection:bg-indigo-500 selection:text-white">
@@ -98,6 +103,9 @@ export default function App() {
           <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/30 bg-amber-500/10 px-3.5 py-1.5 text-xs font-bold text-amber-300">
             ✨ Creator by HTET MYET AUNG
           </span>
+          <div className="mt-2">
+            <a href="/admin" className="text-[11px] font-semibold text-slate-500 hover:text-amber-300">🛠️ Admin Panel</a>
+          </div>
         </div>
       </footer>
     </div>

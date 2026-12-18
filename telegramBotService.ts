@@ -286,7 +286,13 @@ async function handleTelegramUpdate(update: any) {
     const chatId = update.message.chat.id;
     const userName = update.message.from?.first_name || 'မိတ်ဆွေ';
 
-    if (text === '/start' || text.toLowerCase() === 'hi' || text.toLowerCase() === 'hello') {
+    if (text === '/admin') {
+      await sendTelegramMessage(
+        chatId,
+        `🛠️ <b>StickerCraft Admin Panel</b>\n\nPayment request တွေ စစ်ဆေး Approve/Reject လုပ်ရန် အောက်ပါ button ကို နှိပ်ပါ။\n🔐 Admin Password လိုအပ်ပါသည်။\n\n✨ <b>Creator by HTET MYET AUNG</b>`,
+        { reply_markup: { inline_keyboard: [[{ text: '🛠️ Admin Panel ဖွင့်ရန်', url: `${APP_URL}/admin` }]] } }
+      );
+    } else if (text === '/start' || text.toLowerCase() === 'hi' || text.toLowerCase() === 'hello') {
       await sendWelcome(chatId, userName);
     } else if (text === '/ref' || text === '/referral' || text.includes('referral') || text.includes('ဖိတ်')) {
       await sendReferralInfo(chatId);
