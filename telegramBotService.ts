@@ -349,7 +349,7 @@ async function sendRandomSticker(chatId: number | string) {
 }
 
 async function sendWelcome(chatId: number | string, name: string = 'မိတ်ဆွေ') {
-  const welcomeText = `✨ <b>မင်္ဂလာပါ ${name}!</b>\n\n<b>StickerCraft & Booster Bot (@sticker_craftt_bot)</b> မှ နွေးထွေးစွာ ကြိုဆိုပါသည်။\n\n📌 <b>အဓိက လုပ်ဆောင်ချက်များ:</b>\n• 🎨 <b>AI Telegram Sticker</b>: မြန်မာစာတန်းနှင့် အလန်းစား စတစ်ကာများ ထုတ်လုပ်ခြင်း\n• 🚀 <b>Channel Booster</b>: Telegram ချန်နယ်များအတွက် Views နှင့် Reactions အစမ်းသုံးခြင်း\n• 🎲 <b>Surprise Sticker</b>: ကျပန်း အလန်းစား စတစ်ကာများ ရယူခြင်း\n• 🎁 <b>Daily Bonus</b>: နေ့စဉ် အခမဲ့ Boost Credit များ ရယူခြင်း\n• 👑 <b>VIP Premium</b>: အထူး VIP စတစ်ကာအတွဲများ ဝယ်ယူအသုံးပြုခြင်း\n\nအောက်ပါ ခလုတ်များမှတစ်ဆင့် စတင် အသုံးပြုနိုင်ပါသည်:`;
+  const welcomeText = `✨ <b>မင်္ဂလာပါ ${name}!</b>\n\n<b>StickerCraft & Booster Bot (@sticker_craftt_bot)</b> မှ နွေးထွေးစွာ ကြိုဆိုပါသည်။\n\n📌 <b>အဓိက လုပ်ဆောင်ချက်များ:</b>\n• 🎨 <b>AI Telegram Sticker</b>: မြန်မာစာတန်းနှင့် အလန်းစား စတစ်ကာများ ထုတ်လုပ်ခြင်း\n• 🚀 <b>Channel Booster</b>: Telegram ချန်နယ်များအတွက် Views နှင့် Reactions အစမ်းသုံးခြင်း\n• 🎲 <b>Surprise Sticker</b>: ကျပန်း အလန်းစား စတစ်ကာများ ရယူခြင်း\n• 🎁 <b>Daily Bonus</b>: နေ့စဉ် အခမဲ့ Boost Credit များ ရယူခြင်း\n• 👑 <b>VIP Premium</b>: အထူး VIP စတစ်ကာအတွဲများ ဝယ်ယူအသုံးပြုခြင်း\n\nအောက်ပါ ခလုတ်များမှတစ်ဆင့် စတင် အသုံးပြုနိုင်ပါသည်:\n\n✨ <b>Creator by HTET MYET AUNG</b>`;
   await sendTelegramMessage(chatId, welcomeText, { reply_markup: MAIN_KEYBOARD });
 }
 

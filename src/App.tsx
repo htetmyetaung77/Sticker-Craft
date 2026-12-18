@@ -94,6 +94,11 @@ export default function App() {
             </button>
           </div>
         </div>
+        <div className="mx-auto mt-4 max-w-7xl text-center">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/30 bg-amber-500/10 px-3.5 py-1.5 text-xs font-bold text-amber-300">
+            ✨ Creator by HTET MYET AUNG
+          </span>
+        </div>
       </footer>
     </div>
   );
