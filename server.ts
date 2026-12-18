@@ -83,8 +83,13 @@ async function startServer() {
     }
   });
 
-  // KBZPay VIP manual payment request (admin verifies, no auto-approve)
+  // VIP manual payment (MYANMAR AI HUB pattern: method tiles, screenshot, admin verifies)
   const ADMIN_TELEGRAM_ID = 8927464164;
+  const PAYMENT_METHODS: Record<string, { name: string; phone: string; accountName: string }> = {
+    kbzpay: { name: 'KBZPay', phone: '09420236393', accountName: 'MG Htet MYET Aung' },
+    wavepay: { name: 'WavePay', phone: '09779944100', accountName: 'Htet Myat Aung' },
+    ayapay: { name: 'AYA Pay', phone: '09779944100', accountName: 'Htet MYET Aung' },
+  };
   const vipRateLimit = new Map<string, number[]>();
   app.post('/api/vip-request', async (req: Request, res: Response) => {
     const ip = req.ip || req.socket.remoteAddress || 'unknown';
@@ -96,11 +101,14 @@ async function startServer() {
     hits.push(now);
     vipRateLimit.set(ip, hits);
 
-    const { senderName, senderPhone, transactionId, note } = req.body || {};
+    const { method, senderName, senderPhone, transactionId, screenshot } = req.body || {};
+    const payMethod = PAYMENT_METHODS[String(method || 'kbzpay')];
     const name = String(senderName || '').trim();
     const phone = String(senderPhone || '').trim();
     const txn = String(transactionId || '').trim();
-    const noteText = String(note || '').trim().slice(0, 200);
+    if (!payMethod) {
+      return res.status(400).json({ success: false, error: 'Choose a payment method. / Payment Method ရွေးပါ။' });
+    }
     if (name.length < 2 || name.length > 80) {
       return res.status(400).json({ success: false, error: 'Sender name is required. / ငွေလွှဲသူ နာမည် ဖြည့်ပါ။' });
     }
@@ -110,35 +118,43 @@ async function startServer() {
     if (txn.length < 4 || txn.length > 64) {
       return res.status(400).json({ success: false, error: 'Transaction ID is required. / Transaction ID ဖြည့်ပါ။' });
     }
+    const shotMatch = /^data:image\/(png|jpeg|webp);base64,([A-Za-z0-9+/=]+)$/.exec(String(screenshot || ''));
+    if (!shotMatch) {
+      return res.status(400).json({ success: false, error: 'Payment screenshot (PNG/JPG/WebP) is required. / Payment Screenshot တင်ပေးပါ။' });
+    }
+    const shotBuffer = Buffer.from(shotMatch[2], 'base64');
+    if (shotBuffer.length === 0 || shotBuffer.length > 5 * 1024 * 1024) {
+      return res.status(400).json({ success: false, error: 'Screenshot must be under 5MB. / Screenshot က 5MB ထက် မကြီးရပါ။' });
+    }
     if (!TELEGRAM_BOT_TOKEN) {
       return res.status(503).json({ success: false, error: 'Payment requests are temporarily unavailable. Please contact @player00h on Telegram. / ခဏတာ ပို့လို့ မရပါ။ Telegram @player00h ကို ဆက်သွယ်ပါ။' });
     }
 
     const requestId = 'VIP-' + Math.random().toString(36).substring(2, 8).toUpperCase();
     const timeYangon = new Date().toLocaleString('en-GB', { timeZone: 'Asia/Yangon', hour12: false });
-    const text = [
-      '👑 <b>VIP Payment Request (KBZPay)</b>',
+    const caption = [
+      `👑 <b>VIP Payment Request (${payMethod.name})</b>`,
       '',
       `🧾 Request ID: <code>${requestId}</code>`,
       '💰 Amount: <b>10,000 MMK / 1 month</b>',
-      '🏦 KBZPay: 09420236393 (MG HTET MYET AUNG)',
+      `🏦 ${payMethod.name}: ${payMethod.phone} (${payMethod.accountName})`,
       '',
       `👤 Sender name: ${escapeHtml(name)}`,
       `📱 Sender phone: ${escapeHtml(phone)}`,
       `🔢 Transaction ID: <code>${escapeHtml(txn)}</code>`,
-      noteText ? `📝 Note: ${escapeHtml(noteText)}` : '',
       '',
       `🕐 ${timeYangon} (Asia/Yangon)`,
       '',
-      '⚠️ Please verify the transfer in KBZPay before activating VIP.',
-    ].filter(Boolean).join('\n');
+      `⚠️ Please verify the transfer in ${payMethod.name} before activating VIP.`,
+    ].join('\n').slice(0, 1024);
 
     try {
-      const tgRes = await fetch(`https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ chat_id: ADMIN_TELEGRAM_ID, text, parse_mode: 'HTML' }),
-      });
+      const form = new FormData();
+      form.append('chat_id', String(ADMIN_TELEGRAM_ID));
+      form.append('caption', caption);
+      form.append('parse_mode', 'HTML');
+      form.append('photo', new Blob([shotBuffer], { type: `image/${shotMatch[1]}` }), `payment-${requestId}.${shotMatch[1] === 'jpeg' ? 'jpg' : shotMatch[1]}`);
+      const tgRes = await fetch(`https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendPhoto`, { method: 'POST', body: form });
       const tgData: any = await tgRes.json().catch(() => ({}));
       if (!tgRes.ok || !tgData.ok) {
         return res.status(502).json({ success: false, error: 'Could not deliver your request. Please contact @player00h on Telegram. / ပို့လို့ မရပါ။ Telegram @player00h ကို ဆက်သွယ်ပါ။' });
@@ -151,7 +167,7 @@ async function startServer() {
       success: true,
       requestId,
       status: 'pending_verification',
-      message: 'Request received. VIP will be activated after admin verifies your KBZPay transfer.',
+      message: 'Payment submitted. Admin is verifying — VIP will be activated after verification.',
     });
   });
 
@@ -159,7 +175,7 @@ async function startServer() {
   app.post('/api/purchase-vip', (_req: Request, res: Response) => {
     return res.status(410).json({
       success: false,
-      error: 'This endpoint is retired. Please use the KBZPay VIP request form (/api/vip-request). VIP activates only after admin verification.',
+      error: 'This endpoint is retired. Please use the VIP payment form (/api/vip-request). VIP activates only after admin verification.',
     });
   });
 
