@@ -24,6 +24,7 @@ import {
 import confetti from 'canvas-confetti';
 import { StickerItem, StickerStyle, StickerEmotion, StickerCategory, Language } from '../types';
 import { translations } from '../utils/translations';
+import { VipPayment, KBZPAY_NUMBER } from './VipPayment';
 import { 
   STYLES_LIST, 
   EMOTIONS_LIST, 
@@ -796,13 +797,13 @@ export const StickerMaker: React.FC<StickerMakerProps> = ({ lang, onAddToPack, o
                     {lang === 'my' ? 'ဝယ်ယူအသုံးပြုရမည့် VIP စတစ်ကာအတွဲများ' : 'VIP Premium Sticker Packs'}
                   </h3>
                   <span className="bg-amber-500 text-slate-950 text-[10px] font-extrabold px-2 py-0.5 rounded-full">
-                    Wave / AYA Pay
+                    KBZPay
                   </span>
                 </div>
                 <p className="text-xs text-amber-200/80 mt-0.5 font-myanmar">
                   {lang === 'my' 
-                    ? 'Wave Pay သို့မဟုတ် AYA Pay (09779944100) ဖြင့် 3,000 MMK လွှဲပြီး VIP စတစ်ကာအားလုံးကို တစ်သက်တာ အပြည့်အဝ ဖွင့်နိုင်ပါသည်' 
-                    : 'Transfer 3,000 MMK to 09779944100 (Wave / AYA Pay) to unlock all VIP packs instantly'}
+                    ? 'KBZPay (09420236393) ဖြင့် 10,000 MMK / ၁ လ လွှဲပြီး VIP တောင်းဆိုပါ။ Admin စစ်ဆေးအတည်ပြုပြီးမှ ဖွင့်ပေးပါမည်။' 
+                    : 'Transfer 10,000 MMK/month via KBZPay to 09420236393. VIP activates after admin verification.'}
                 </p>
               </div>
             </div>
@@ -811,32 +812,25 @@ export const StickerMaker: React.FC<StickerMakerProps> = ({ lang, onAddToPack, o
               <button
                 type="button"
                 onClick={() => {
-                  navigator.clipboard.writeText('09779944100');
-                  alert(lang === 'my' ? 'ဖုန်းနံပါတ် 09779944100 ကို ကူးယူပြီးပါပြီ (Wave Pay / AYA Pay)' : 'Copied 09779944100 to clipboard!');
+                  navigator.clipboard.writeText(KBZPAY_NUMBER);
+                  alert(lang === 'my' ? 'KBZPay နံပါတ် 09420236393 ကို ကူးယူပြီးပါပြီ' : 'Copied KBZPay 09420236393 to clipboard!');
                 }}
                 className="flex-1 md:flex-initial flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-amber-500/30 bg-slate-900/90 text-amber-300 text-xs font-semibold hover:bg-slate-800 transition-colors"
               >
                 <Copy className="h-3.5 w-3.5" />
-                <span>Copy 09779944100</span>
+                <span>Copy 09420236393</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => {
-                  const allVipIds = INITIAL_PRESETS.filter(p => p.isVip).map(p => p.id);
-                  setUnlockedVipIds(prev => Array.from(new Set([...prev, ...allVipIds])));
-                  confetti({
-                    particleCount: 60,
-                    spread: 80,
-                    origin: { y: 0.6 },
-                    colors: ['#f59e0b', '#10b981', '#6366f1']
-                  });
-                  alert(lang === 'my' ? 'VIP စတစ်ကာအားလုံး ဖွင့်လှစ်ပြီးပါပြီ! စိတ်ကြိုက် အသုံးပြုနိုင်ပါပြီ။' : 'All VIP stickers unlocked! Enjoy unlimited usage.');
+                  const firstVip = INITIAL_PRESETS.find(p => p.isVip);
+                  if (firstVip) setVipModalSticker(firstVip);
                 }}
                 className="flex-1 md:flex-initial flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 text-xs font-bold shadow-lg shadow-amber-500/20 transition-all active:scale-95 whitespace-nowrap font-myanmar"
               >
                 <Crown className="h-4 w-4" />
-                <span>{lang === 'my' ? 'VIP အားလုံး ချက်ချင်းဖွင့်မည်' : 'Unlock All VIP'}</span>
+                <span>{lang === 'my' ? 'KBZPay ဖြင့် VIP ဝယ်မည်' : 'Buy VIP with KBZPay'}</span>
               </button>
             </div>
           </div>
@@ -940,52 +934,10 @@ export const StickerMaker: React.FC<StickerMakerProps> = ({ lang, onAddToPack, o
               />
             </div>
 
-            {/* Payment Details */}
-            <div className="rounded-2xl border border-slate-800 bg-slate-950 p-4 space-y-2.5 text-xs">
-              <div className="flex items-center justify-between text-slate-300">
-                <span className="font-myanmar">စျေးနှုန်း:</span>
-                <span className="font-mono-code font-bold text-amber-400 text-sm">
-                  {vipModalSticker.priceMMK || 3000} MMK
-                </span>
-              </div>
-              
-              <div className="flex items-center justify-between pt-1 border-t border-slate-800/80">
-                <div>
-                  <span className="text-[10px] text-slate-400 block font-myanmar">Wave Pay / AYA Pay:</span>
-                  <span className="font-mono-code text-sm font-bold text-white">09779944100</span>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    navigator.clipboard.writeText('09779944100');
-                    alert(lang === 'my' ? 'ဖုန်းနံပါတ် 09779944100 ကို ကူးယူပြီးပါပြီ!' : 'Phone number copied: 09779944100');
-                  }}
-                  className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold"
-                >
-                  Copy နံပါတ်
-                </button>
-              </div>
+            {/* KBZPay manual payment + request form */}
+            <div className="max-h-[55vh] overflow-y-auto pr-1">
+              <VipPayment lang={lang} />
             </div>
-
-            {/* Unlock Button */}
-            <button
-              type="button"
-              onClick={() => {
-                setUnlockedVipIds((prev) => [...prev, vipModalSticker.id]);
-                handleLoadPreset(vipModalSticker);
-                setVipModalSticker(null);
-                confetti({
-                  particleCount: 30,
-                  spread: 60,
-                  origin: { y: 0.6 },
-                  colors: ['#f59e0b', '#10b981'],
-                });
-              }}
-              className="w-full flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 py-3 text-xs font-bold text-slate-950 shadow-lg shadow-amber-500/20 hover:from-amber-400 hover:to-orange-400 transition-all active:scale-95 font-myanmar"
-            >
-              <Crown className="h-4 w-4" />
-              <span>{lang === 'my' ? 'ငွေလွှဲအတည်ပြုပြီး ချက်ချင်း အသုံးပြုမည် (Unlock)' : 'Unlock VIP Sticker Now'}</span>
-            </button>
           </div>
         </div>
       )}

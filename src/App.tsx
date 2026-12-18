@@ -82,7 +82,7 @@ export default function App() {
               onClick={() => setActiveTab('booster')}
               className="text-amber-400 hover:text-amber-300 font-semibold transition-colors"
             >
-              Wave / AYA Pay: 09779944100
+              KBZPay VIP: 09420236393
             </button>
             <span aria-hidden="true">·</span>
             <button
