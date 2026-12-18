@@ -1,5 +1,4 @@
 import express, { Request, Response } from 'express';
-import { createServer as createViteServer } from 'vite';
 import { GoogleGenAI } from '@google/genai';
 import dotenv from 'dotenv';
 import path from 'path';
@@ -27,7 +26,7 @@ if (apiKey) {
 }
 
 // Telegram Bot Token integration (configured from user request)
-const TELEGRAM_BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN || '8926027360:AAEAJil3nIdjCSv6P66g7Vf24ecNMddCvs4';
+const TELEGRAM_BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN || '';
 
 async function startServer() {
   const app = express();
@@ -45,6 +44,7 @@ async function startServer() {
 
   // Telegram Bot Info endpoint (Real Telegram API Proxy)
   app.get('/api/telegram-bot/info', async (_req: Request, res: Response) => {
+    if (!TELEGRAM_BOT_TOKEN) return res.json({ success: false, error: 'Bot token not configured', bot: { username: 'sticker_craftt_bot', first_name: 'Sticker Craft' }, botLink: 'https://t.me/sticker_craftt_bot' });
     try {
       const response = await fetch(`https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/getMe`);
       const data = await response.json();
@@ -285,6 +285,7 @@ Output JSON with an array of 6 keyframes:
 
   // Mount Vite or serve static assets
   if (!isProd) {
+    const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
       server: { middlewareMode: true },
       appType: 'spa',

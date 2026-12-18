@@ -3,12 +3,18 @@ services:
     name: stickercraft-gif-studio
     env: node
     plan: free
+    region: oregon
     buildCommand: npm install && npm run build
     startCommand: npm start
+    healthCheckPath: /api/health
     envVars:
       - key: NODE_ENV
         value: production
       - key: PORT
         value: 10000
+      - key: APP_URL
+        value: https://stickercraft-gif-studio.onrender.com
       - key: GEMINI_API_KEY
+        sync: false
+      - key: TELEGRAM_BOT_TOKEN
         sync: false

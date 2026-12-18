@@ -1,6 +1,6 @@
 /**
  * Telegram Bot Real-time Service for @sticker_craftt_bot
- * Token: 8926027360:AAEAJil3nIdjCSv6P66g7Vf24ecNMddCvs4
+ * Token: provided via TELEGRAM_BOT_TOKEN environment variable only.
  *
  * Implements:
  * - /start: Interactive main menu with inline buttons
@@ -13,9 +13,9 @@
  * - WebApp link configured to https://stickercraft.com
  */
 
-const TELEGRAM_BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN || '8926027360:AAEAJil3nIdjCSv6P66g7Vf24ecNMddCvs4';
+const TELEGRAM_BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN || '';
 const TG_API = `https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}`;
-const APP_URL = process.env.APP_URL || 'https://ais-pre-ls3yecemf76tbwr4phxm4y-806907607118.asia-east1.run.app';
+const APP_URL = process.env.APP_URL || 'https://stickercraft-gif-studio.onrender.com';
 
 interface SendMessageOptions {
   reply_markup?: any;
@@ -168,6 +168,7 @@ let isPolling = false;
 let lastUpdateId = 0;
 
 export function startTelegramBotService() {
+  if (!TELEGRAM_BOT_TOKEN) { console.log('Telegram bot disabled: TELEGRAM_BOT_TOKEN not set.'); return; }
   if (isPolling) return;
   isPolling = true;
   console.log('🤖 Telegram Bot Service running for @sticker_craftt_bot (App URL: ' + APP_URL + ')...');
