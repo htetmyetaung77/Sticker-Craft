@@ -23,23 +23,43 @@ interface SendMessageOptions {
   parse_mode?: 'HTML' | 'MarkdownV2' | 'Markdown';
 }
 
-export async function sendTelegramMessage(chatId: number | string, text: string, options?: SendMessageOptions) {
-  try {
-    const res = await fetch(`${TG_API}/sendMessage`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        chat_id: chatId,
-        text,
-        parse_mode: options?.parse_mode || 'HTML',
-        reply_markup: options?.reply_markup,
-      }),
-    });
-    return await res.json();
-  } catch (err) {
-    console.error('Telegram sendMessage error:', err);
-    return null;
+export const BOT_DESCRIPTION =
+  '🎨 Sticker Craft — AI sticker & GIF studio. 29 styles: Meme, Anime, Gaming, Retro & more. မြန်မာ caption နဲ့ sticker ဖန်တီးနိုင်ပါတယ်။ Creator by HTET MYET AUNG.';
+export const BOT_SHORT_DESCRIPTION =
+  '🎨 AI sticker & GIF studio — 29 styles, မြန်မာ caption နဲ့ ဖန်တီးနိုင်ပါတယ်။';
+
+async function tgCall(method: string, body: any, retries = 3): Promise<any> {
+  let lastErr: any = null;
+  for (let attempt = 1; attempt <= retries; attempt++) {
+    try {
+      const res = await fetch(`${TG_API}/${method}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+        signal: AbortSignal.timeout(30000),
+      });
+      const data: any = await res.json().catch(() => ({}));
+      if (data.ok) return data;
+      lastErr = new Error(`${method} failed: ${data.error_code || res.status} ${data.description || ''}`.trim());
+      console.error('Telegram API error:', lastErr.message);
+      // 4xx (except 429) will not succeed on retry
+      if (data.error_code && data.error_code !== 429 && data.error_code < 500) return data;
+    } catch (err: any) {
+      lastErr = err;
+      console.error(`Telegram ${method} network error (attempt ${attempt}/${retries}):`, String(err?.message || err).slice(0, 200));
+    }
+    if (attempt < retries) await new Promise((r) => setTimeout(r, attempt * 1500));
   }
+  return { ok: false, description: String(lastErr?.message || lastErr || 'unknown') };
+}
+
+export async function sendTelegramMessage(chatId: number | string, text: string, options?: SendMessageOptions) {
+  return tgCall('sendMessage', {
+    chat_id: chatId,
+    text,
+    parse_mode: options?.parse_mode || 'HTML',
+    reply_markup: options?.reply_markup,
+  });
 }
 
 export async function editTelegramMessage(chatId: number | string, messageId: number, text: string, options?: SendMessageOptions) {
@@ -135,27 +155,76 @@ const STICKER_KEYBOARD = {
 let isPolling = false;
 let lastUpdateId = 0;
 
+export const botStatus: any = { polling: false, setup: null, lastPollError: null, lastUpdateAt: null };
+
+async function setupBotProfile() {
+  // Polling and webhook are mutually exclusive: a stale webhook makes
+  // getUpdates fail with 409 and /start gets no reply. Clear it first.
+  const wh = await tgCall('deleteWebhook', { drop_pending_updates: false });
+  const desc = await tgCall('setMyDescription', { description: BOT_DESCRIPTION });
+  const short = await tgCall('setMyShortDescription', { short_description: BOT_SHORT_DESCRIPTION });
+  const cmds = await tgCall('setMyCommands', {
+    commands: [
+      { command: 'start', description: 'စတင်ရန် / Open menu' },
+      { command: 'sticker', description: 'AI sticker ထုတ်ရန်' },
+      { command: 'random', description: 'Surprise sticker' },
+      { command: 'vip', description: 'VIP ဝယ်ယူရန်' },
+    ],
+  });
+  const menu = await tgCall('setChatMenuButton', {
+    menu_button: { type: 'web_app', text: 'Sticker Craft', web_app: { url: APP_URL } },
+  });
+  botStatus.setup = {
+    deleteWebhook: !!wh?.ok,
+    description: !!desc?.ok,
+    shortDescription: !!short?.ok,
+    commands: !!cmds?.ok,
+    menuButton: !!menu?.ok,
+  };
+  console.log('Telegram bot setup:', JSON.stringify(botStatus.setup));
+}
+
 export function startTelegramBotService() {
   if (!TELEGRAM_BOT_TOKEN) { console.log('Telegram bot disabled: TELEGRAM_BOT_TOKEN not set.'); return; }
   if (isPolling) return;
   isPolling = true;
+  botStatus.polling = true;
   console.log('🤖 Telegram Bot Service running for @sticker_craftt_bot (App URL: ' + APP_URL + ')...');
 
   async function pollLoop() {
+    await setupBotProfile().catch((e) => console.error('Bot setup error:', String(e?.message || e).slice(0, 200)));
     while (isPolling) {
       try {
         const url = `${TG_API}/getUpdates?offset=${lastUpdateId + 1}&timeout=20`;
-        const res = await fetch(url);
-        const data = await res.json();
+        const res = await fetch(url, { signal: AbortSignal.timeout(35000) });
+        const data: any = await res.json().catch(() => ({}));
 
         if (data.ok && Array.isArray(data.result)) {
+          botStatus.lastPollError = null;
           for (const update of data.result) {
             lastUpdateId = Math.max(lastUpdateId, update.update_id);
-            await handleTelegramUpdate(update);
+            botStatus.lastUpdateAt = Date.now();
+            try {
+              await handleTelegramUpdate(update);
+            } catch (err: any) {
+              console.error('handleTelegramUpdate error:', String(err?.message || err).slice(0, 300));
+              const chatId = update.message?.chat?.id || update.callback_query?.message?.chat?.id;
+              const txt = String(update.message?.text || '');
+              if (chatId && txt.startsWith('/start')) {
+                await sendTelegramMessage(chatId, '✨ <b>Sticker Craft</b> မှ ကြိုဆိုပါသည်။ AI sticker ထုတ်ရန် prompt ရိုက်ပို့ပါ။', { reply_markup: MAIN_KEYBOARD }).catch(() => {});
+              }
+            }
           }
+        } else {
+          const msg = `getUpdates failed: ${data.error_code || res.status} ${data.description || ''}`.trim();
+          botStatus.lastPollError = msg;
+          console.error('Telegram polling error:', msg);
+          // 409 = another poller/webhook conflict; back off longer
+          await new Promise((r) => setTimeout(r, data.error_code === 409 ? 10000 : 3000));
         }
-      } catch (err) {
-        // Network blip, wait 3 seconds before reconnect
+      } catch (err: any) {
+        botStatus.lastPollError = String(err?.message || err).slice(0, 200);
+        console.error('Telegram polling network error:', botStatus.lastPollError);
         await new Promise((r) => setTimeout(r, 3000));
       }
     }
@@ -265,7 +334,7 @@ async function handleTelegramUpdate(update: any) {
         `🛠️ <b>StickerCraft Admin Panel</b>\n\nPayment request တွေ စစ်ဆေး Approve/Reject လုပ်ရန် အောက်ပါ button ကို နှိပ်ပါ။\n🔐 Admin Password လိုအပ်ပါသည်။\n\n✨ <b>Creator by HTET MYET AUNG</b>`,
         { reply_markup: { inline_keyboard: [[{ text: '🛠️ Admin Panel ဖွင့်ရန်', url: `${APP_URL}/admin` }]] } }
       );
-    } else if (text === '/start' || text.toLowerCase() === 'hi' || text.toLowerCase() === 'hello') {
+    } else if (text.startsWith('/start') || text.toLowerCase() === 'hi' || text.toLowerCase() === 'hello') {
       await sendWelcome(chatId, userName);
     } else if (text === '/ref' || text === '/referral' || text.includes('referral') || text.includes('ဖိတ်')) {
       await sendReferralInfo(chatId);

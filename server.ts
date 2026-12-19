@@ -4,7 +4,7 @@ import dotenv from 'dotenv';
 import path from 'path';
 import crypto from 'crypto';
 import { fileURLToPath } from 'url';
-import { startTelegramBotService } from './telegramBotService';
+import { startTelegramBotService, botStatus } from './telegramBotService';
 import { generateStickerImage, StickerGenError } from './stickerImage';
 import {
   createVipRequest,
@@ -65,6 +65,7 @@ async function startServer() {
       hasBotToken: !!TELEGRAM_BOT_TOKEN,
       hasDatabase: hasDatabase(),
       adminConfigured: !!process.env.ADMIN_PASSWORD,
+      bot: botStatus,
       timestamp: Date.now(),
     });
   });
