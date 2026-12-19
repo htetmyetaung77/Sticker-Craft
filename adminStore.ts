@@ -25,6 +25,7 @@ export interface AdminStats {
   visits: number;
   generations: number;
   persistent: boolean;
+  dbConfigured: boolean;
 }
 
 const memoryRequests = new Map<string, VipRequest>();
@@ -32,6 +33,13 @@ const memoryCounters = new Map<string, number>();
 let pool: Pool | null = null;
 let dbReady = false;
 let dbInitPromise: Promise<boolean> | null = null;
+let lastDbError: string | null = null;
+let lastDbFailAt = 0;
+const DB_RETRY_COOLDOWN_MS = 30_000;
+
+export function dbStatus(): { configured: boolean; connected: boolean; lastError: string | null } {
+  return { configured: !!process.env.DATABASE_URL, connected: dbReady, lastError: lastDbError };
+}
 
 export function hasDatabase(): boolean {
   return !!process.env.DATABASE_URL;
@@ -40,6 +48,9 @@ export function hasDatabase(): boolean {
 async function initDb(): Promise<boolean> {
   if (!process.env.DATABASE_URL) return false;
   if (dbReady) return true;
+  // A failed init must not lock the app into in-memory mode forever:
+  // Neon free compute cold-starts can make the first connect fail.
+  if (lastDbFailAt && Date.now() - lastDbFailAt < DB_RETRY_COOLDOWN_MS) return false;
   if (!dbInitPromise) {
     dbInitPromise = (async () => {
       try {
@@ -47,6 +58,13 @@ async function initDb(): Promise<boolean> {
           connectionString: process.env.DATABASE_URL,
           ssl: { rejectUnauthorized: false },
           max: 5,
+          connectionTimeoutMillis: 20_000,
+        });
+        pool.on('error', (err: any) => {
+          console.error('Admin store: pool error:', err?.code || err?.message || err);
+          dbReady = false;
+          lastDbError = String(err?.code || 'pool_error');
+          lastDbFailAt = Date.now();
         });
         await pool.query(`
           CREATE TABLE IF NOT EXISTS vip_requests (
@@ -68,12 +86,18 @@ async function initDb(): Promise<boolean> {
           );
         `);
         dbReady = true;
+        lastDbError = null;
         console.log('Admin store: Postgres connected.');
         return true;
       } catch (err: any) {
-        console.error('Admin store: Postgres init failed, using in-memory fallback:', err?.message || err);
+        // Log/report only the error code, never the connection string.
+        lastDbError = String(err?.code || 'connect_failed');
+        lastDbFailAt = Date.now();
+        console.error('Admin store: Postgres init failed, using in-memory fallback, will retry:', lastDbError);
+        try { await pool?.end(); } catch { /* ignore */ }
         pool = null;
         dbReady = false;
+        dbInitPromise = null;
         return false;
       }
     })();
@@ -198,6 +222,7 @@ export async function getStats(): Promise<AdminStats> {
       visits: cmap.get('visits') || 0,
       generations: cmap.get('generations') || 0,
       persistent: true,
+      dbConfigured: true,
     };
   }
   const all = [...memoryRequests.values()];
@@ -210,5 +235,6 @@ export async function getStats(): Promise<AdminStats> {
     visits: memoryCounters.get('visits') || 0,
     generations: memoryCounters.get('generations') || 0,
     persistent: false,
+    dbConfigured: !!process.env.DATABASE_URL,
   };
 }

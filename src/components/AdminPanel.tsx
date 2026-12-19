@@ -6,7 +6,7 @@ import {
 
 interface Stats {
   total: number; pending: number; approved: number; rejected: number;
-  revenue: number; visits: number; generations: number; persistent: boolean;
+  revenue: number; visits: number; generations: number; persistent: boolean; dbConfigured?: boolean;
 }
 interface VipRequest {
   id: string; method: string; senderName: string; senderPhone: string;
@@ -180,7 +180,9 @@ export function AdminPanel() {
             {!stats.persistent && (
               <div className="mt-5 flex gap-2 rounded-2xl border border-amber-400/30 bg-amber-500/10 p-3 text-xs leading-relaxed text-amber-200">
                 <Database className="mt-0.5 h-4 w-4 shrink-0" />
-                <span>Database (DATABASE_URL) မချိတ်ရသေးလို့ data က server restart လုပ်ရင် ပျောက်ပါမယ်။ Neon free DB ချိတ်လိုက်ရင် အမြဲတမ်း သိမ်းပါမယ်။</span>
+                <span>{stats.dbConfigured
+                  ? 'Database ချိတ်ထားပေမယ့် အခု ဆက်သွယ်လို့ မရသေးပါ — server က အလိုအလျောက် ပြန်ချိတ်ဖို့ ကြိုးစားနေပါတယ်။ ခဏနေမှ Refresh လုပ်ကြည့်ပါ။'
+                  : 'Database (DATABASE_URL) မချိတ်ရသေးလို့ data က server restart လုပ်ရင် ပျောက်ပါမယ်။ Neon free DB ချိတ်လိုက်ရင် အမြဲတမ်း သိမ်းပါမယ်။'}</span>
               </div>
             )}
 

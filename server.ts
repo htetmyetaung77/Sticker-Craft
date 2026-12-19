@@ -9,6 +9,7 @@ import { generateStickerImage, StickerGenError } from './stickerImage';
 import {
   createVipRequest,
   decideVipRequest,
+  dbStatus,
   getStats,
   getVipRequest,
   hasDatabase,
@@ -58,12 +59,15 @@ async function startServer() {
   });
 
   // API Health Check
-  app.get('/api/health', (_req: Request, res: Response) => {
+  app.get('/api/health', async (_req: Request, res: Response) => {
+    // Probe the DB for real: env presence alone hid a failed connection.
+    if (hasDatabase() && !dbStatus().connected) await getStats().catch(() => null);
     res.json({
       status: 'ok',
       hasApiKey: !!apiKey,
       hasBotToken: !!TELEGRAM_BOT_TOKEN,
       hasDatabase: hasDatabase(),
+      db: dbStatus(),
       adminConfigured: !!process.env.ADMIN_PASSWORD,
       bot: botStatus,
       timestamp: Date.now(),
