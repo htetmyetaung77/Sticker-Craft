@@ -1,16 +1,41 @@
 import { StickerItem, StickerStyle, StickerEmotion } from '../types';
+import { THUMB_MEME_REACTION, THUMB_NEON_CYBER_ANIME, THUMB_RETRO_FILM, THUMB_ESPORTS_GAMING, THUMB_GRAFFITI, THUMB_FANTASY_DRAGON, THUMB_DARK_AESTHETIC } from './styleThumbs';
 
-export const STYLES_LIST: { id: StickerStyle; icon: string; previewColor: string }[] = [
-  { id: '3d-cute', icon: '🧸', previewColor: 'from-amber-400 to-orange-500' },
-  { id: 'chibi', icon: '🐣', previewColor: 'from-pink-400 to-rose-500' },
-  { id: 'anime', icon: '✨', previewColor: 'from-violet-400 to-purple-600' },
-  { id: 'pixel', icon: '👾', previewColor: 'from-emerald-400 to-teal-600' },
-  { id: 'comic', icon: '💥', previewColor: 'from-yellow-400 to-red-500' },
-  { id: 'cyberpunk', icon: '⚡', previewColor: 'from-cyan-400 to-fuchsia-600' },
-  { id: 'claymation', icon: '🎨', previewColor: 'from-lime-400 to-green-600' },
-  { id: 'holographic', icon: '🔮', previewColor: 'from-blue-400 to-indigo-600' },
-  { id: 'vintage', icon: '📜', previewColor: 'from-stone-400 to-amber-700' },
-  { id: 'graffiti', icon: '🔥', previewColor: 'from-red-500 to-amber-500' },
+export type StyleCategory = 'popular' | 'anime' | 'art' | 'gaming';
+export const STYLE_CATEGORIES: { id: StyleCategory | 'all'; icon: string }[] = [
+  { id: 'all', icon: '🌟' }, { id: 'popular', icon: '🔥' }, { id: 'anime', icon: '✨' },
+  { id: 'art', icon: '🎨' }, { id: 'gaming', icon: '🎮' },
+];
+export const STYLES_LIST: { id: StickerStyle; icon: string; previewColor: string; category: StyleCategory; thumb?: string }[] = [
+  { id: 'meme-reaction', icon: '🔥', previewColor: 'from-orange-500 to-red-600', category: 'popular', thumb: THUMB_MEME_REACTION },
+  { id: 'burmese-slang', icon: '🇲🇲', previewColor: 'from-emerald-500 to-teal-600', category: 'popular' },
+  { id: 'funny-animal', icon: '🐾', previewColor: 'from-amber-400 to-orange-600', category: 'popular', thumb: THUMB_MEME_REACTION },
+  { id: 'emoji-3d', icon: '😎', previewColor: 'from-yellow-400 to-amber-600', category: 'popular' },
+  { id: 'photo-realistic', icon: '📸', previewColor: 'from-sky-400 to-blue-600', category: 'popular' },
+  { id: 'soft-aesthetic', icon: '🌸', previewColor: 'from-pink-400 to-rose-500', category: 'popular' },
+  { id: 'neon-cyber-anime', icon: '⚡', previewColor: 'from-cyan-400 to-fuchsia-600', category: 'anime', thumb: THUMB_NEON_CYBER_ANIME },
+  { id: 'anime', icon: '✨', previewColor: 'from-violet-400 to-purple-600', category: 'anime' },
+  { id: 'soft-anime-film', icon: '🍃', previewColor: 'from-teal-300 to-emerald-500', category: 'anime' },
+  { id: 'manga', icon: '📖', previewColor: 'from-slate-400 to-slate-700', category: 'anime' },
+  { id: 'couple-aesthetic', icon: '💘', previewColor: 'from-rose-400 to-pink-600', category: 'anime', thumb: THUMB_RETRO_FILM },
+  { id: 'retro-film', icon: '🎞️', previewColor: 'from-amber-500 to-orange-700', category: 'art', thumb: THUMB_RETRO_FILM },
+  { id: 'dark-aesthetic', icon: '🖤', previewColor: 'from-zinc-700 to-black', category: 'art', thumb: THUMB_DARK_AESTHETIC },
+  { id: '3d-glossy', icon: '💎', previewColor: 'from-indigo-400 to-violet-600', category: 'art' },
+  { id: 'pixel', icon: '👾', previewColor: 'from-emerald-400 to-teal-600', category: 'art' },
+  { id: 'watercolor', icon: '🎨', previewColor: 'from-sky-300 to-indigo-400', category: 'art' },
+  { id: 'oil-painting', icon: '🖼️', previewColor: 'from-yellow-600 to-amber-800', category: 'art' },
+  { id: 'clay-3d', icon: '🧱', previewColor: 'from-lime-400 to-green-600', category: 'art' },
+  { id: 'holographic', icon: '🔮', previewColor: 'from-blue-400 to-indigo-600', category: 'art' },
+  { id: 'graffiti', icon: '🔥', previewColor: 'from-red-500 to-amber-500', category: 'art', thumb: THUMB_GRAFFITI },
+  { id: 'vintage-poster', icon: '📜', previewColor: 'from-stone-400 to-amber-700', category: 'art' },
+  { id: 'minimal-line', icon: '〰️', previewColor: 'from-slate-300 to-slate-500', category: 'art' },
+  { id: 'tattoo-blackwork', icon: '🕸️', previewColor: 'from-neutral-600 to-neutral-900', category: 'art' },
+  { id: 'flat-cartoon', icon: '📺', previewColor: 'from-cyan-400 to-sky-600', category: 'art' },
+  { id: 'esports-gaming', icon: '🎮', previewColor: 'from-violet-500 to-blue-700', category: 'gaming', thumb: THUMB_ESPORTS_GAMING },
+  { id: 'cyberpunk', icon: '🤖', previewColor: 'from-cyan-400 to-fuchsia-600', category: 'gaming' },
+  { id: 'cyber-y2k', icon: '💿', previewColor: 'from-fuchsia-400 to-cyan-400', category: 'gaming' },
+  { id: 'fantasy-dragon', icon: '🐉', previewColor: 'from-red-600 to-orange-800', category: 'gaming', thumb: THUMB_FANTASY_DRAGON },
+  { id: 'superhero-comic', icon: '💥', previewColor: 'from-yellow-400 to-red-500', category: 'gaming' },
 ];
 
 export const EMOTIONS_LIST: { id: StickerEmotion; emoji: string }[] = [
@@ -27,15 +52,15 @@ export const EMOTIONS_LIST: { id: StickerEmotion; emoji: string }[] = [
 ];
 
 export const SAMPLE_PROMPTS = [
-  'Cute Golden Retriever puppy wearing oversized retro sunglasses and headset',
-  'Cyberpunk cat hacker with neon cyan goggles typing on a holographic laptop',
-  'Chibi ninja panda throwing steamed dumplings like shurikens',
-  '3D claymation avocado lifting tiny barbell weights enthusiastically',
-  'Retro comic superhero hamster flying with a tiny red cape and thumbs up',
-  'Sleepy lavender bunny wrapped like a burrito in a cozy starry blanket',
-  'Kawaii bubble tea cup with sparkling boba pearls doing a victory dance',
-  'Pixel art dragon sipping matcha latte next to a tiny roaring campfire',
-  'Baby dinosaur wearing roller skates with speed lines and heart sunglasses'
+  'Grumpy orange cat in black hoodie giving side-eye, arms crossed',
+  'Confident esports gamer with headset giving thumbs up, purple glow',
+  'Cool fox in cap and gold chain, street style attitude',
+  'Majestic black dragon breathing fire, amber eyes',
+  'Neon cyber anime swordsman with glowing katana, smirking',
+  'Retro 90s couple in sunglasses and denim, film photo vibe',
+  'Annoyed dog in sunglasses holding coffee, Monday mood',
+  'Dark aesthetic lone figure under crescent moon, hoodie up',
+  'Pixel art knight with glowing sword, retro game sprite'
 ];
 
 /**
@@ -56,7 +81,7 @@ export function generateStickerSvg(
   const pLower = (prompt || '').toLowerCase();
   
   // Character archetype detection
-  const isCat = pLower.includes('cat') || pLower.includes('neko') || pLower.includes('kitten') || pLower.includes('ကြောင်') || style === 'chibi';
+  const isCat = pLower.includes('cat') || pLower.includes('neko') || pLower.includes('kitten') || pLower.includes('ကြောင်') || style === 'soft-aesthetic';
   const isDoge = pLower.includes('dog') || pLower.includes('puppy') || pLower.includes('shiba') || pLower.includes('ခွေး');
   const isFrog = pLower.includes('frog') || pLower.includes('meme') || pLower.includes('ဟဲဟဲ') || emotion === 'laughing';
   const isAnime = style === 'anime' || pLower.includes('anime') || pLower.includes('waifu') || pLower.includes('girl');
@@ -71,11 +96,11 @@ export function generateStickerSvg(
     gradStart = '#06b6d4';
     gradEnd = '#d946ef';
     accentColor = '#f43f5e';
-  } else if (style === 'chibi' || emotion === 'love') {
+  } else if (style === 'soft-aesthetic' || emotion === 'love') {
     gradStart = '#f472b6';
     gradEnd = '#ec4899';
     accentColor = '#fb7185';
-  } else if (style === 'comic') {
+  } else if (style === 'superhero-comic') {
     gradStart = '#f59e0b';
     gradEnd = '#ef4444';
     accentColor = '#3b82f6';
@@ -88,7 +113,7 @@ export function generateStickerSvg(
     gradEnd = '#c084fc';
     accentColor = '#38bdf8';
   } else {
-    // 3d-cute / default
+    // meme-reaction / default
     gradStart = '#fb923c';
     gradEnd = '#f43f5e';
     accentColor = '#facc15';
@@ -403,15 +428,21 @@ export const MYANMAR_STICKER_PHRASES = [
 ];
 
 export const INITIAL_PRESETS: StickerItem[] = [
+  { id: 'preset-meme-cat', title: 'Grumpy Meme Cat', prompt: 'Grumpy orange cat in black hoodie giving side-eye', style: 'meme-reaction', emotion: 'angry', category: 'memes', imageUrl: THUMB_MEME_REACTION, captionText: 'ဘာကြည့်တာလဲ 😒', captionPosition: 'bottom', captionColor: '#ffffff', captionBgColor: '#1e1b4b', outlineWidth: 14, outlineColor: '#ffffff', hasShadow: true, createdAt: Date.now() },
+  { id: 'preset-neon-anime', title: 'Neon Cyber Swordsman', prompt: 'Neon cyber anime swordsman with glowing katana', style: 'neon-cyber-anime', emotion: 'cool', category: 'anime', imageUrl: THUMB_NEON_CYBER_ANIME, captionText: 'မိုက်တယ်ဟေ့ 🔥', captionPosition: 'bottom', captionColor: '#ffffff', captionBgColor: '#1e1b4b', outlineWidth: 14, outlineColor: '#ffffff', hasShadow: true, createdAt: Date.now() },
+  { id: 'preset-esports', title: 'Esports Winner', prompt: 'Esports gamer with headset giving thumbs up', style: 'esports-gaming', emotion: 'thumbsup', category: 'gaming', imageUrl: THUMB_ESPORTS_GAMING, captionText: 'GG WP 🏆', captionPosition: 'bottom', captionColor: '#ffffff', captionBgColor: '#1e1b4b', outlineWidth: 14, outlineColor: '#ffffff', hasShadow: true, createdAt: Date.now() },
+  { id: 'preset-dragon', title: 'Fantasy Dragon', prompt: 'Majestic black dragon breathing fire', style: 'fantasy-dragon', emotion: 'cool', category: 'gaming', imageUrl: THUMB_FANTASY_DRAGON, captionText: 'နဂါးမင်း 🐉', captionPosition: 'bottom', captionColor: '#ffffff', captionBgColor: '#1e1b4b', outlineWidth: 14, outlineColor: '#ffffff', hasShadow: true, createdAt: Date.now() },
+  { id: 'preset-graffiti-fox', title: 'Graffiti Fox', prompt: 'Cool fox in cap and gold chain, graffiti style', style: 'graffiti', emotion: 'cool', category: 'memes', imageUrl: THUMB_GRAFFITI, captionText: 'TOO COOL 😎', captionPosition: 'bottom', captionColor: '#ffffff', captionBgColor: '#1e1b4b', outlineWidth: 14, outlineColor: '#ffffff', hasShadow: true, createdAt: Date.now() },
+  { id: 'preset-retro-couple', title: 'Retro Couple', prompt: 'Retro 90s couple in sunglasses, film photo', style: 'retro-film', emotion: 'love', category: 'romance', imageUrl: THUMB_RETRO_FILM, captionText: 'MY LOVE 💘', captionPosition: 'bottom', captionColor: '#ffffff', captionBgColor: '#1e1b4b', outlineWidth: 14, outlineColor: '#ffffff', hasShadow: true, createdAt: Date.now() },
   // Myanmar Category
   {
     id: 'preset-myanmar-cool',
     title: 'မိုက်တယ်ဟေ့ (Super Cool)',
-    prompt: 'Cute red panda wearing gold sunglasses and hip hop jacket',
-    style: '3d-cute',
+    prompt: 'Cool red panda wearing gold sunglasses and hip hop jacket',
+    style: 'meme-reaction',
     emotion: 'cool',
     category: 'myanmar',
-    imageUrl: 'data:image/svg+xml;utf8,' + encodeURIComponent(generateStickerSvg('Super cool red panda', '3d-cute', 'cool', 'မိုက်တယ်ဟေ့')),
+    imageUrl: 'data:image/svg+xml;utf8,' + encodeURIComponent(generateStickerSvg('Super cool red panda', 'meme-reaction', 'cool', 'မိုက်တယ်ဟေ့')),
     captionText: 'မိုက်တယ်ဟေ့',
     captionPosition: 'bottom',
     captionColor: '#ffffff',
@@ -424,11 +455,11 @@ export const INITIAL_PRESETS: StickerItem[] = [
   {
     id: 'preset-myanmar-love',
     title: 'ချစ်တယ်နော် (Love Cat)',
-    prompt: 'Chibi fluffy kitten holding big heart with blushing smile',
-    style: 'chibi',
+    prompt: 'Cat holding big red heart, warm aesthetic',
+    style: 'soft-aesthetic',
     emotion: 'love',
     category: 'myanmar',
-    imageUrl: 'data:image/svg+xml;utf8,' + encodeURIComponent(generateStickerSvg('Chibi love kitten', 'chibi', 'love', 'ချစ်တယ်နော်')),
+    imageUrl: 'data:image/svg+xml;utf8,' + encodeURIComponent(generateStickerSvg('Chibi love kitten', 'soft-aesthetic', 'love', 'ချစ်တယ်နော်')),
     captionText: 'ချစ်တယ်နော်',
     captionPosition: 'bottom',
     captionColor: '#ffffff',
@@ -442,10 +473,10 @@ export const INITIAL_PRESETS: StickerItem[] = [
     id: 'preset-myanmar-hehe',
     title: 'ဟဲဟဲ (Hehe Frog)',
     prompt: 'Funny cute green frog laughing giggling with sparkling eyes',
-    style: 'comic',
+    style: 'superhero-comic',
     emotion: 'laughing',
     category: 'myanmar',
-    imageUrl: 'data:image/svg+xml;utf8,' + encodeURIComponent(generateStickerSvg('Funny laughing frog', 'comic', 'laughing', 'ဟဲဟဲ')),
+    imageUrl: 'data:image/svg+xml;utf8,' + encodeURIComponent(generateStickerSvg('Funny laughing frog', 'superhero-comic', 'laughing', 'ဟဲဟဲ')),
     captionText: 'ဟဲဟဲ',
     captionPosition: 'bottom',
     captionColor: '#ffffff',
@@ -459,10 +490,10 @@ export const INITIAL_PRESETS: StickerItem[] = [
     id: 'preset-myanmar-ok',
     title: 'OK စိုပြေ (All Good)',
     prompt: 'Happy golden retriever giving confident thumbs up with sparkle',
-    style: '3d-cute',
+    style: 'meme-reaction',
     emotion: 'thumbsup',
     category: 'myanmar',
-    imageUrl: 'data:image/svg+xml;utf8,' + encodeURIComponent(generateStickerSvg('Happy golden retriever thumbsup', '3d-cute', 'thumbsup', 'OK စိုပြေ')),
+    imageUrl: 'data:image/svg+xml;utf8,' + encodeURIComponent(generateStickerSvg('Happy golden retriever thumbsup', 'meme-reaction', 'thumbsup', 'OK စိုပြေ')),
     captionText: 'OK စိုပြေ',
     captionPosition: 'bottom',
     captionColor: '#ffffff',
@@ -477,11 +508,11 @@ export const INITIAL_PRESETS: StickerItem[] = [
   {
     id: 'preset-romance-kiss',
     title: 'Sweet Heart Kiss',
-    prompt: 'Two cute chibi sweethearts sharing a blushing sweet kiss under stars',
-    style: 'chibi',
+    prompt: 'Romantic couple sharing a kiss under stars, warm aesthetic',
+    style: 'soft-aesthetic',
     emotion: 'love',
     category: 'romance',
-    imageUrl: 'data:image/svg+xml;utf8,' + encodeURIComponent(generateStickerSvg('Chibi sweethearts kissing', 'chibi', 'love', 'MY LOVE')),
+    imageUrl: 'data:image/svg+xml;utf8,' + encodeURIComponent(generateStickerSvg('Chibi sweethearts kissing', 'soft-aesthetic', 'love', 'MY LOVE')),
     captionText: 'MY LOVE',
     captionPosition: 'bottom',
     captionColor: '#ffffff',
@@ -495,10 +526,10 @@ export const INITIAL_PRESETS: StickerItem[] = [
     id: 'preset-romance-hug',
     title: 'Cuddle Hugs',
     prompt: 'Warm cozy teddy bears hugging tightly with heart aura',
-    style: '3d-cute',
+    style: 'meme-reaction',
     emotion: 'love',
     category: 'romance',
-    imageUrl: 'data:image/svg+xml;utf8,' + encodeURIComponent(generateStickerSvg('Cute cuddle teddy bears hugging', '3d-cute', 'love', 'HUGS & KISSES')),
+    imageUrl: 'data:image/svg+xml;utf8,' + encodeURIComponent(generateStickerSvg('Cute cuddle teddy bears hugging', 'meme-reaction', 'love', 'HUGS & KISSES')),
     captionText: 'HUGS & KISSES',
     captionPosition: 'bottom',
     captionColor: '#ffffff',
@@ -604,11 +635,11 @@ export const INITIAL_PRESETS: StickerItem[] = [
   {
     id: 'preset-food-boba',
     title: 'Happy Boba Dance',
-    prompt: 'Kawaii boba milk tea cup with shiny tapioca pearls dancing with straw',
-    style: '3d-cute',
+    prompt: 'Bubble tea cup character dancing, flat cartoon',
+    style: 'meme-reaction',
     emotion: 'joy',
     category: 'food',
-    imageUrl: 'data:image/svg+xml;utf8,' + encodeURIComponent(generateStickerSvg('Kawaii boba milk tea', '3d-cute', 'joy', 'BOBA TIME')),
+    imageUrl: 'data:image/svg+xml;utf8,' + encodeURIComponent(generateStickerSvg('Bubble tea dance', 'meme-reaction', 'joy', 'BOBA TIME')),
     captionText: 'BOBA TIME',
     captionPosition: 'bottom',
     captionColor: '#ffffff',
@@ -624,10 +655,10 @@ export const INITIAL_PRESETS: StickerItem[] = [
     id: 'preset-comic-laugh',
     title: 'Dead Laughing LOL',
     prompt: 'Pop art comic hamster laughing to tears with golden stars',
-    style: 'comic',
+    style: 'superhero-comic',
     emotion: 'laughing',
     category: 'memes',
-    imageUrl: 'data:image/svg+xml;utf8,' + encodeURIComponent(generateStickerSvg('Pop art comic hamster', 'comic', 'laughing', 'DEAD 💀')),
+    imageUrl: 'data:image/svg+xml;utf8,' + encodeURIComponent(generateStickerSvg('Pop art comic hamster', 'superhero-comic', 'laughing', 'DEAD 💀')),
     captionText: 'DEAD 💀',
     captionPosition: 'bottom',
     captionColor: '#ffffff',
@@ -641,10 +672,10 @@ export const INITIAL_PRESETS: StickerItem[] = [
     id: 'preset-side-eye-doge',
     title: 'Side Eye Bombastic',
     prompt: 'Funny dog giving dramatic suspicious bombastic side eye',
-    style: 'comic',
+    style: 'superhero-comic',
     emotion: 'thinking',
     category: 'memes',
-    imageUrl: 'data:image/svg+xml;utf8,' + encodeURIComponent(generateStickerSvg('Side eye dog meme', 'comic', 'thinking', 'SIDE EYE 👀')),
+    imageUrl: 'data:image/svg+xml;utf8,' + encodeURIComponent(generateStickerSvg('Side eye dog meme', 'superhero-comic', 'thinking', 'SIDE EYE 👀')),
     captionText: 'SIDE EYE 👀',
     captionPosition: 'bottom',
     captionColor: '#ffffff',
@@ -660,10 +691,10 @@ export const INITIAL_PRESETS: StickerItem[] = [
     id: 'preset-romance-crush',
     title: 'ရင်ခုန်တယ်နော် (Crush Vibes)',
     prompt: 'Two blushing fluffy bunnies holding hands with heart sparkles',
-    style: 'chibi',
+    style: 'soft-aesthetic',
     emotion: 'love',
     category: 'romance',
-    imageUrl: 'data:image/svg+xml;utf8,' + encodeURIComponent(generateStickerSvg('Blushing bunnies holding hands', 'chibi', 'love', 'ရင်ခုန်တယ် 💓')),
+    imageUrl: 'data:image/svg+xml;utf8,' + encodeURIComponent(generateStickerSvg('Blushing bunnies holding hands', 'soft-aesthetic', 'love', 'ရင်ခုန်တယ် 💓')),
     captionText: 'ရင်ခုန်တယ် 💓',
     captionPosition: 'bottom',
     captionColor: '#ffffff',
@@ -676,7 +707,7 @@ export const INITIAL_PRESETS: StickerItem[] = [
   {
     id: 'preset-romance-kiss-sweet',
     title: 'Forever Mine Kiss',
-    prompt: 'Romantic anime chibi couple sharing sweet romantic kiss with cherry blossoms',
+    prompt: 'Romantic anime couple sharing a kiss with cherry blossoms',
     style: 'anime',
     emotion: 'love',
     category: 'romance',
@@ -696,10 +727,10 @@ export const INITIAL_PRESETS: StickerItem[] = [
     id: 'preset-glamour-diva-sass',
     title: 'Too Fabulous Sassy',
     prompt: 'Fabulous stylish cat with glitter sunglasses walking on runway',
-    style: '3d-cute',
+    style: 'meme-reaction',
     emotion: 'cool',
     category: 'glamour',
-    imageUrl: 'data:image/svg+xml;utf8,' + encodeURIComponent(generateStickerSvg('Fabulous stylish cat runway', '3d-cute', 'cool', 'TOO FABULOUS ✨')),
+    imageUrl: 'data:image/svg+xml;utf8,' + encodeURIComponent(generateStickerSvg('Fabulous stylish cat runway', 'meme-reaction', 'cool', 'TOO FABULOUS ✨')),
     captionText: 'TOO FABULOUS ✨',
     captionPosition: 'bottom',
     captionColor: '#ffffff',
@@ -731,7 +762,7 @@ export const INITIAL_PRESETS: StickerItem[] = [
   {
     id: 'preset-anime-waifu-neko',
     title: 'Anime Catgirl Waifu Nya~',
-    prompt: 'Cute anime neko catgirl with bell choker winking and making heart pose',
+    prompt: 'Anime catgirl winking, heart pose',
     style: 'anime',
     emotion: 'love',
     category: 'anime',
@@ -751,10 +782,10 @@ export const INITIAL_PRESETS: StickerItem[] = [
     id: 'preset-myanmar-confused',
     title: 'ဘာလဲဟ (What The Heck)',
     prompt: 'Funny confused dog scratching head with question marks',
-    style: 'comic',
+    style: 'superhero-comic',
     emotion: 'shocked',
     category: 'myanmar',
-    imageUrl: 'data:image/svg+xml;utf8,' + encodeURIComponent(generateStickerSvg('Funny confused dog question mark', 'comic', 'shocked', 'ဘာလဲဟ 🧐')),
+    imageUrl: 'data:image/svg+xml;utf8,' + encodeURIComponent(generateStickerSvg('Funny confused dog question mark', 'superhero-comic', 'shocked', 'ဘာလဲဟ 🧐')),
     captionText: 'ဘာလဲဟ 🧐',
     captionPosition: 'bottom',
     captionColor: '#ffffff',
@@ -767,11 +798,11 @@ export const INITIAL_PRESETS: StickerItem[] = [
   {
     id: 'preset-myanmar-miss-you',
     title: 'လွမ်းတယ် 🥺 (Miss You)',
-    prompt: 'Chibi sad puppy with watery big cute eyes holding heart letter',
-    style: 'chibi',
+    prompt: 'Sad dog holding heart letter, moody meme',
+    style: 'soft-aesthetic',
     emotion: 'crying',
     category: 'myanmar',
-    imageUrl: 'data:image/svg+xml;utf8,' + encodeURIComponent(generateStickerSvg('Sad cute puppy big eyes', 'chibi', 'crying', 'လွမ်းတယ် 🥺')),
+    imageUrl: 'data:image/svg+xml;utf8,' + encodeURIComponent(generateStickerSvg('Sad cute puppy big eyes', 'soft-aesthetic', 'crying', 'လွမ်းတယ် 🥺')),
     captionText: 'လွမ်းတယ် 🥺',
     captionPosition: 'bottom',
     captionColor: '#ffffff',
@@ -825,12 +856,12 @@ export const INITIAL_PRESETS: StickerItem[] = [
     id: 'vip-sticker-glamour-diamond',
     title: 'VIP Diamond Sensation',
     prompt: 'Glamorous sparkling diamond crown wearing luxury cat with champagne glass',
-    style: '3d-cute',
+    style: 'meme-reaction',
     emotion: 'party',
     category: 'glamour',
     isVip: true,
     priceMMK: 3000,
-    imageUrl: 'data:image/svg+xml;utf8,' + encodeURIComponent(generateStickerSvg('Luxury cat with diamond crown', '3d-cute', 'party', 'RICH VIBES 💎')),
+    imageUrl: 'data:image/svg+xml;utf8,' + encodeURIComponent(generateStickerSvg('Luxury cat with diamond crown', 'meme-reaction', 'party', 'RICH VIBES 💎')),
     captionText: 'RICH VIBES 💎',
     captionPosition: 'bottom',
     captionColor: '#ffffff',
@@ -863,12 +894,12 @@ export const INITIAL_PRESETS: StickerItem[] = [
     id: 'vip-sticker-myanmar-rich',
     title: 'VIP သူဌေးမင်း (Millionaire Tiger)',
     prompt: 'Royal gold wearing Myanmar royal tiger with money bags and diamond chains',
-    style: '3d-cute',
+    style: 'meme-reaction',
     emotion: 'cool',
     category: 'myanmar',
     isVip: true,
     priceMMK: 3000,
-    imageUrl: 'data:image/svg+xml;utf8,' + encodeURIComponent(generateStickerSvg('Royal gold tiger with diamond money', '3d-cute', 'cool', 'သူဌေးမင်း 💰')),
+    imageUrl: 'data:image/svg+xml;utf8,' + encodeURIComponent(generateStickerSvg('Royal gold tiger with diamond money', 'meme-reaction', 'cool', 'သူဌေးမင်း 💰')),
     captionText: 'သူဌေးမင်း 💰',
     captionPosition: 'bottom',
     captionColor: '#ffffff',

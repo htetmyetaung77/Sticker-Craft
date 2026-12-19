@@ -177,7 +177,7 @@ async function sendGeneratedSticker(chatId: number | string, prompt: string, cap
   }
   await sendTelegramMessage(chatId, '🎨 AI sticker ထုတ်နေပါသည်… ခဏစောင့်ပါ။');
   try {
-    const img = await generateStickerImage({ prompt, caption });
+    const img = await generateStickerImage({ prompt, caption, style: 'meme-reaction' });
     botGenLimit.set(key, { day, count: used + 1 });
     const ext = img.mimeType.includes('webp') ? 'webp' : img.mimeType.includes('jpeg') ? 'jpg' : 'png';
     // Try real Telegram sticker first, fall back to photo
@@ -238,17 +238,17 @@ async function handleTelegramUpdate(update: any) {
         { reply_markup: STICKER_KEYBOARD }
       );
     } else if (data === 'stick_cool') {
-      await sendGeneratedSticker(chatId, 'cute red panda wearing sunglasses, cool pose', 'မိုက်တယ်ဟေ့ 🔥');
+      await sendGeneratedSticker(chatId, 'grumpy cat in black hoodie and sunglasses, cool side-eye pose', 'မိုက်တယ်ဟေ့ 🔥');
     } else if (data === 'stick_love') {
-      await sendGeneratedSticker(chatId, 'chibi kitten hugging a red heart, blushing', 'ချစ်တယ်နော် ❤️');
+      await sendGeneratedSticker(chatId, 'romantic couple silhouette with glowing red heart, warm aesthetic', 'ချစ်တယ်နော် ❤️');
     } else if (data === 'stick_laugh') {
       await sendGeneratedSticker(chatId, 'funny meme frog laughing with tears of joy', 'ဟဲဟဲ 😂');
     } else if (data === 'stick_miss') {
-      await sendGeneratedSticker(chatId, 'sad chibi puppy with big watery eyes', 'လွမ်းတယ်နော် 🥺');
+      await sendGeneratedSticker(chatId, 'sad dog in hoodie looking out rainy window, moody meme', 'လွမ်းတယ်နော် 🥺');
     } else if (data === 'stick_fight') {
       await sendGeneratedSticker(chatId, 'motivational panda champion flexing muscles', 'အားတင်းထား 💪');
     } else if (data === 'stick_food') {
-      await sendGeneratedSticker(chatId, 'kawaii character eating spicy noodles with bubble tea', 'စားပြီးပြီလား 🍜');
+      await sendGeneratedSticker(chatId, 'funny guy sweating eating extra spicy noodles, meme reaction', 'စားပြီးပြီလား 🍜');
     }
     return;
   }
@@ -303,11 +303,11 @@ Transaction ID: <code>${text}</code>
 
 async function sendRandomSticker(chatId: number | string) {
   const ideas = [
-    { prompt: 'cute red panda wearing sunglasses, cool pose', caption: 'မိုက်တယ်ဟေ့ 🔥' },
-    { prompt: 'chibi kitten hugging a red heart', caption: 'ချစ်တယ်နော် ❤️' },
+    { prompt: 'grumpy cat in black hoodie and sunglasses, cool side-eye pose', caption: 'မိုက်တယ်ဟေ့ 🔥' },
+    { prompt: 'romantic couple with glowing red heart, warm aesthetic', caption: 'ချစ်တယ်နော် ❤️' },
     { prompt: 'funny meme frog laughing with tears of joy', caption: 'ဟဲဟဲ 😂' },
     { prompt: 'golden tiger wearing a gold chain, rich boss', caption: 'သူဌေးမင်း 💰' },
-    { prompt: 'sad chibi puppy with big watery eyes', caption: 'လွမ်းတယ်နော် 🥺' },
+    { prompt: 'sad dog in hoodie looking out rainy window, moody meme', caption: 'လွမ်းတယ်နော် 🥺' },
   ];
   const item = ideas[Math.floor(Math.random() * ideas.length)];
   await sendGeneratedSticker(chatId, item.prompt, item.caption);

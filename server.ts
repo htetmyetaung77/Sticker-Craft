@@ -355,7 +355,7 @@ async function startServer() {
   const genRateLimit = new Map<string, { day: string; count: number }>();
   app.post('/api/generate-sticker', async (req: Request, res: Response) => {
     try {
-      const { prompt, style = '3d-cute', emotion = 'joy', caption = '' } = req.body || {};
+      const { prompt, style = 'meme-reaction', emotion = 'joy', caption = '' } = req.body || {};
       if (!String(prompt || '').trim()) {
         return res.status(400).json({ success: false, error: 'Prompt is required. / Prompt ဖြည့်ပါ။' });
       }

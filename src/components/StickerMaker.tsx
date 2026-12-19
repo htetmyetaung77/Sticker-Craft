@@ -26,7 +26,9 @@ import { StickerItem, StickerStyle, StickerEmotion, StickerCategory, Language } 
 import { translations } from '../utils/translations';
 import { VipPayment, KBZPAY_NUMBER } from './VipPayment';
 import { 
-  STYLES_LIST, 
+  STYLES_LIST,
+  STYLE_CATEGORIES,
+  StyleCategory,
   EMOTIONS_LIST, 
   CATEGORIES_LIST,
   SAMPLE_PROMPTS, 
@@ -45,9 +47,10 @@ export const StickerMaker: React.FC<StickerMakerProps> = ({ lang, onAddToPack })
 
   // State
   const [prompt, setPrompt] = useState('မိုက်တယ်ဟေ့ စူပါကြောင်ကလေး (Super Cool Cat with sunglasses)');
-  const [selectedStyle, setSelectedStyle] = useState<StickerStyle>('3d-cute');
+  const [selectedStyle, setSelectedStyle] = useState<StickerStyle>('meme-reaction');
   const [selectedEmotion, setSelectedEmotion] = useState<StickerEmotion>('cool');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
+  const [styleCategory, setStyleCategory] = useState<StyleCategory | 'all'>('all');
   const [caption, setCaption] = useState('မိုက်တယ်ဟေ့ 🔥');
   const [captionPosition, setCaptionPosition] = useState<'top' | 'bottom' | 'none'>('bottom');
   const [outlineWidth, setOutlineWidth] = useState(14);
@@ -433,19 +436,29 @@ export const StickerMaker: React.FC<StickerMakerProps> = ({ lang, onAddToPack })
               {t.styleLabel}
             </label>
 
-            <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
-              {STYLES_LIST.map((style) => (
+            <div className="flex gap-1.5 mb-3 overflow-x-auto pb-1">
+              {STYLE_CATEGORIES.map((cat) => (
+                <button key={cat.id} type="button" onClick={() => setStyleCategory(cat.id)}
+                  className={`shrink-0 px-3 py-1.5 rounded-full text-[11px] font-semibold border transition-all ${styleCategory === cat.id ? 'border-indigo-500 bg-indigo-600 text-white' : 'border-slate-800 bg-slate-950/60 text-slate-400 hover:text-slate-200'}`}>
+                  {(t as any).styleCategories?.[cat.id] || cat.id}
+                </button>
+              ))}
+            </div>
+            <div className="grid grid-cols-3 sm:grid-cols-5 gap-2 max-h-72 overflow-y-auto pr-1">
+              {STYLES_LIST.filter((s) => styleCategory === 'all' || s.category === styleCategory).map((style) => (
                 <button
                   key={style.id}
                   type="button"
                   onClick={() => setSelectedStyle(style.id)}
-                  className={`flex flex-col items-center justify-center p-2.5 rounded-xl border text-xs font-semibold transition-all ${
+                  className={`flex flex-col items-center justify-center p-2 rounded-xl border text-[11px] font-semibold transition-all ${
                     selectedStyle === style.id
                       ? 'border-indigo-500 bg-indigo-950/40 text-white shadow-sm ring-1 ring-indigo-500'
                       : 'border-slate-800 bg-slate-950/60 text-slate-400 hover:border-slate-700 hover:text-slate-200'
                   }`}
                 >
-                  <span className="text-lg mb-1">{style.icon}</span>
+                  {style.thumb
+                    ? <img src={style.thumb} alt="" className="w-full h-14 object-cover rounded-lg mb-1.5" loading="lazy" />
+                    : <span className={`w-full h-14 rounded-lg mb-1.5 bg-gradient-to-br ${style.previewColor} flex items-center justify-center text-2xl`}>{style.icon}</span>}
                   <span className="truncate w-full text-center">{t.styles[style.id]}</span>
                 </button>
               ))}

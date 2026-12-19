@@ -67,7 +67,7 @@ export const TelegramBotChat: React.FC<TelegramBotChatProps> = ({
   const generateRealSticker = async (promptText: string) => {
     setIsTyping(true);
     try {
-      const res = await fetch('/api/generate-sticker', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ prompt: promptText, style: '3d-cute', emotion: 'joy', caption: '' }) });
+      const res = await fetch('/api/generate-sticker', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ prompt: promptText, style: 'meme-reaction', emotion: 'joy', caption: '' }) });
       const json = await res.json().catch(() => ({}));
       if (!res.ok || !json.data?.imageUrl) throw new Error(json.error || 'AI ပုံ ထုတ်လို့ မရပါ။');
       setMessages((prev) => [...prev, { id: 'bot-' + Date.now(), sender: 'bot', text: `🎨 <b>AI စတစ်ကာ အမှန် ထုတ်ပြီးပါပြီ!</b>\n<i>"${promptText}"</i>`, stickerImageUrl: json.data.imageUrl, stickerTitle: promptText, timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }), buttons: [{ label: '✨ နောက်တစ်ခု ထပ်ထုတ်မည်', action: 'gen_sticker' }] }]);
@@ -177,7 +177,7 @@ AI Sticker နဲ့ GIF တွေ ထုတ်ပြီး Telegram မှာ �
           'အားတင်းထား ပန်ဒါစစ်သည် (အားတင်းထား 💪)',
         ];
         const randomP = surprisePrompts[Math.floor(Math.random() * surprisePrompts.length)];
-        const svg = generateStickerSvg(randomP, '3d-cute', 'cool', randomP.slice(0, 16));
+        const svg = generateStickerSvg(randomP, 'meme-reaction', 'cool', randomP.slice(0, 16));
         
         setMessages((prev) => [
           ...prev,
@@ -207,7 +207,7 @@ AI Sticker နဲ့ GIF တွေ ထုတ်ပြီး Telegram မှာ �
       } else {
         // Generate crisp Telegram sticker for user prompt
         const emotion = text.includes('ချစ်') || text.includes('love') ? 'love' : (text.includes('😂') || text.includes('ဟဲ') ? 'laughing' : 'cool');
-        const style = text.includes('anime') ? 'anime' : (text.includes('cyber') ? 'cyberpunk' : '3d-cute');
+        const style = text.includes('anime') ? 'anime' : (text.includes('cyber') ? 'cyberpunk' : 'meme-reaction');
         const svg = generateStickerSvg(text, style, emotion, text.slice(0, 18));
 
         setMessages((prev) => [

@@ -64,13 +64,42 @@ export class StickerGenError extends Error {
 }
 
 const STYLE_HINTS: Record<string, string> = {
-  '3d-cute': 'adorable 3D vinyl toy / Pixar-style render, glossy, chubby proportions',
-  anime: 'vibrant anime chibi illustration, cel shading',
-  cyberpunk: 'cyberpunk neon illustration, glowing accents',
-  watercolor: 'soft watercolor illustration',
-  pixel: 'retro pixel art',
-  comic: 'bold comic book illustration',
-  minimal: 'flat minimal vector illustration',
+  'meme-reaction': 'photorealistic meme reaction, exaggerated grumpy or side-eye expression, viral reaction sticker look, not cute, not cartoon',
+  'burmese-slang': 'bold reaction character with strong expressive face, big empty space at bottom for caption text overlay, meme poster composition, no text in image',
+  'funny-animal': 'photorealistic funny animal wearing human streetwear outfit with human-like annoyed expression, viral meme photo style',
+  'emoji-3d': 'glossy 3D emoji face render, big expressive eyes, smooth plastic shading, modern messenger emoji style',
+  'photo-realistic': 'ultra photorealistic, sharp detail, natural lighting, real photo cutout sticker',
+  'soft-aesthetic': 'soft pastel aesthetic illustration, gentle cute character, dreamy colors (the one cute style)',
+  'neon-cyber-anime': 'adult shonen anime, sharp features, neon cyan and magenta rim light, glowing katana, dark background, not chibi',
+  'anime': 'modern anime illustration, adult proportions, cel shading, detailed hair and eyes, not chibi',
+  'soft-anime-film': 'soft hand-painted anime film look, warm nostalgic colors, painterly background, gentle storytelling mood',
+  'manga': 'black and white manga ink illustration, screentone shading, dramatic speed lines',
+  'couple-aesthetic': 'romantic couple illustration, real adult proportions, warm aesthetic colors, not chibi',
+  'retro-film': '90s retro film photography, warm grain, vintage streetwear, nostalgic flash photo look',
+  'dark-aesthetic': 'dark moody black and white aesthetic illustration, sad but cool, crescent moon, high contrast',
+  '3d-glossy': 'premium glossy 3D collectible figure render, studio lighting, sleek adult proportions, not a toy, not chubby',
+  'pixel': 'detailed retro pixel art, crisp pixels, 16-bit game sprite style',
+  'watercolor': 'delicate watercolor painting, soft color bleeds, paper texture',
+  'oil-painting': 'classical oil painting, visible brushstrokes, rich dramatic lighting',
+  'clay-3d': 'handcrafted clay sculpture 3D render, fingerprint texture, stop-motion look, mature character design',
+  'holographic': 'iridescent holographic foil sticker, rainbow chrome reflections, futuristic shine',
+  'graffiti': 'bold street graffiti art, spray paint splashes, thick outlines, urban hip-hop energy',
+  'vintage-poster': 'vintage retro poster illustration, limited warm palette, aged paper texture, 70s design',
+  'minimal-line': 'minimal single-line art, clean black line drawing, lots of white space, elegant',
+  'tattoo-blackwork': 'bold blackwork tattoo design, heavy black ink, stipple shading, flash sheet style',
+  'flat-cartoon': 'flat vector cartoon, bold shapes, thick outlines, modern animated series style, adult humor vibe',
+  'esports-gaming': 'esports gaming character art, headset, glowing purple-blue jacket, confident winner pose, no logos',
+  'cyberpunk': 'cyberpunk neon illustration, futuristic city glow, chrome and holograms',
+  'cyber-y2k': 'Y2K cyber aesthetic, chrome bubble shapes, iridescent gradients, early-2000s tech vibe',
+  'fantasy-dragon': 'epic fantasy art, majestic dragon, detailed scales, dramatic fire light',
+  'superhero-comic': 'bold superhero comic book art, halftone dots, dynamic action pose, pop colors',
+  // legacy ids from old clients
+  '3d-cute': 'premium glossy 3D collectible figure render, sleek proportions',
+  chibi: 'soft pastel aesthetic illustration, gentle cute character',
+  comic: 'bold superhero comic book art, halftone dots',
+  claymation: 'handcrafted clay sculpture 3D render, stop-motion look',
+  vintage: 'vintage retro poster illustration, aged paper texture',
+  minimal: 'minimal single-line art, clean black line drawing',
 };
 
 export async function generateStickerImage(opts: {
@@ -78,7 +107,7 @@ export async function generateStickerImage(opts: {
 }): Promise<StickerImageResult> {
   const prompt = String(opts.prompt || '').trim().slice(0, 500);
   if (!prompt) throw new StickerGenError('Prompt is required. / Prompt ဖြည့်ပါ။', 400);
-  const styleHint = STYLE_HINTS[String(opts.style || '')] || 'cute sticker illustration';
+  const styleHint = STYLE_HINTS[String(opts.style || '')] || 'photorealistic meme reaction, expressive face, viral reaction sticker look';
   const emotion = String(opts.emotion || '').trim().slice(0, 40);
   const caption = String(opts.caption || '').trim().slice(0, 40);
   const fullPrompt = [
@@ -86,7 +115,7 @@ export async function generateStickerImage(opts: {
     `Art style: ${styleHint}.`,
     emotion ? `Expression/emotion: ${emotion}.` : '',
     'Single centered character/subject, full body visible, thick bold white die-cut sticker outline around the subject, vibrant colors, clean plain solid white background, no scene, no border frame, no watermark, square composition.',
-    caption ? `Include this exact short caption text at the bottom in bold rounded letters: "${caption}"` : 'No text in the image.',
+    caption && /^[\x00-\x7F]+$/.test(caption) ? `Include this exact short caption text at the bottom in bold rounded letters: "${caption}"` : 'No text in the image (caption is overlaid by the app).',
   ].filter(Boolean).join(' ');
 
   const models = ai ? [process.env.GEMINI_IMAGE_MODEL, 'gemini-2.5-flash-image', 'gemini-3-pro-image-preview'].filter(Boolean) as string[] : [];

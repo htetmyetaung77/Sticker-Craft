@@ -1,16 +1,35 @@
 export type Language = 'en' | 'my';
 
-export type StickerStyle = 
-  | '3d-cute'
-  | 'chibi'
+export type StickerStyle =
+  | 'meme-reaction'
+  | 'burmese-slang'
+  | 'funny-animal'
+  | 'emoji-3d'
+  | 'photo-realistic'
+  | 'soft-aesthetic'
+  | 'neon-cyber-anime'
   | 'anime'
+  | 'soft-anime-film'
+  | 'manga'
+  | 'couple-aesthetic'
+  | 'retro-film'
+  | 'dark-aesthetic'
+  | '3d-glossy'
   | 'pixel'
-  | 'comic'
-  | 'cyberpunk'
-  | 'claymation'
+  | 'watercolor'
+  | 'oil-painting'
+  | 'clay-3d'
   | 'holographic'
-  | 'vintage'
-  | 'graffiti';
+  | 'graffiti'
+  | 'vintage-poster'
+  | 'minimal-line'
+  | 'tattoo-blackwork'
+  | 'flat-cartoon'
+  | 'esports-gaming'
+  | 'cyberpunk'
+  | 'cyber-y2k'
+  | 'fantasy-dragon'
+  | 'superhero-comic';
 
 export type StickerEmotion = 
   | 'joy'
