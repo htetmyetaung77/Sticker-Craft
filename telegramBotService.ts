@@ -78,34 +78,36 @@ export async function answerCallbackQuery(callbackQueryId: string, text?: string
 }
 
 // Telegram Menu Keyboards
+// Premium (custom) emoji icons: bot owner has Telegram Premium, so inline
+// buttons may carry icon_custom_emoji_id in private/group chats.
 const MAIN_KEYBOARD = {
   inline_keyboard: [
     [
-      { text: '🎨 AI Sticker ထုတ်မည်', callback_data: 'cmd_sticker' },
-      { text: '🎲 Surprise Sticker', callback_data: 'cmd_random' },
+      { text: 'AI Sticker ထုတ်မည်', callback_data: 'cmd_sticker', icon_custom_emoji_id: '5348573222394703417', style: 'primary' },
+      { text: 'Surprise Sticker', callback_data: 'cmd_random', icon_custom_emoji_id: '5345916304085790027' },
     ],
     [
-      { text: '👥 သူငယ်ချင်းကို မျှဝေမည်', callback_data: 'cmd_ref' },
-      { text: '👑 VIP ဝယ်ယူရန်', callback_data: 'cmd_vip' },
+      { text: 'သူငယ်ချင်းကို မျှဝေမည်', callback_data: 'cmd_ref', icon_custom_emoji_id: '5345899231590789685' },
+      { text: 'VIP ဝယ်ယူရန်', callback_data: 'cmd_vip', icon_custom_emoji_id: '5346173765900345546' },
     ],
     [
-      { text: '🎲 Surprise Sticker', callback_data: 'cmd_random' },
-      { text: '🎨 မြန်မာစတစ်ကာ', callback_data: 'cmd_mm_stickers' },
+      { text: 'Surprise Sticker', callback_data: 'cmd_random', icon_custom_emoji_id: '5345916304085790027' },
+      { text: 'မြန်မာစတစ်ကာ', callback_data: 'cmd_mm_stickers', icon_custom_emoji_id: '5346144452748553633' },
     ],
     [
-      { text: '👑 VIP ဝယ်ယူရန် (Wave/AYA)', callback_data: 'cmd_vip' },
-      { text: '✨ မြန်မာစကားပြော စတစ်ကာ', callback_data: 'cmd_mm_stickers' },
+      { text: 'VIP ဝယ်ယူရန် (Wave/AYA)', callback_data: 'cmd_vip', icon_custom_emoji_id: '5348533712990547627' },
+      { text: 'မြန်မာစကားပြော စတစ်ကာ', callback_data: 'cmd_mm_stickers', icon_custom_emoji_id: '5348438721198860908' },
     ],
     [
-      { text: '🌐 Web App ဖွင့်ရန် (Mini App)', web_app: { url: APP_URL } },
-      { text: '🚀 Browser ဖြင့် ဖွင့်ရန်', url: APP_URL },
+      { text: 'Web App ဖွင့်ရန် (Mini App)', web_app: { url: APP_URL }, icon_custom_emoji_id: '5348302330217407740' },
+      { text: 'Browser ဖြင့် ဖွင့်ရန်', url: APP_URL, icon_custom_emoji_id: '5346326241534323458' },
     ],
     [
-      { text: '📡 MM Channel Hub', url: 'https://t.me/MMChannelHubBot' },
-      { text: '🤖 MYANMAR AI HUB', url: 'https://t.me/myanmar_ai_hub_bot' },
+      { text: 'MM Channel Hub', url: 'https://t.me/MMChannelHubBot', icon_custom_emoji_id: '5348262829403188108' },
+      { text: 'MYANMAR AI HUB', url: 'https://t.me/myanmar_ai_hub_bot', icon_custom_emoji_id: '5348419419615834928' },
     ],
     [
-      { text: '🛍️ H-Premium Store', url: 'https://t.me/h_premiumstorebot' },
+      { text: 'H-Premium Store', url: 'https://t.me/h_premiumstorebot', icon_custom_emoji_id: '5348221138155644425' },
     ],
   ],
 };
@@ -113,15 +115,15 @@ const MAIN_KEYBOARD = {
 const STICKER_KEYBOARD = {
   inline_keyboard: [
     [
-      { text: '🔥 မိုက်တယ်ဟေ့', callback_data: 'stick_cool' },
-      { text: '❤️ ချစ်တယ်နော်', callback_data: 'stick_love' },
+      { text: 'မိုက်တယ်ဟေ့', callback_data: 'stick_cool', icon_custom_emoji_id: '5348195845093238808' },
+      { text: 'ချစ်တယ်နော်', callback_data: 'stick_love', icon_custom_emoji_id: '5345827101910016551' },
     ],
     [
-      { text: '😂 ဟဲဟဲ ဟာသ', callback_data: 'stick_laugh' },
+      { text: 'ဟဲဟဲ ဟာသ', callback_data: 'stick_laugh', icon_custom_emoji_id: '5346144452748553633' },
       { text: '🥺 လွမ်းတယ်နော်', callback_data: 'stick_miss' },
     ],
     [
-      { text: '💪 အားတင်းထား', callback_data: 'stick_fight' },
+      { text: 'အားတင်းထား', callback_data: 'stick_fight', icon_custom_emoji_id: '5348375383316146088' },
       { text: '🍜 စားပြီးပြီလား', callback_data: 'stick_food' },
     ],
     [
@@ -261,7 +263,7 @@ async function handleTelegramUpdate(update: any) {
       await sendTelegramMessage(
         chatId,
         `🛠️ <b>StickerCraft Admin Panel</b>\n\nPayment request တွေ စစ်ဆေး Approve/Reject လုပ်ရန် အောက်ပါ button ကို နှိပ်ပါ။\n🔐 Admin Password လိုအပ်ပါသည်။\n\n✨ <b>Creator by HTET MYET AUNG</b>`,
-        { reply_markup: { inline_keyboard: [[{ text: '🛠️ Admin Panel ဖွင့်ရန်', url: `${APP_URL}/admin` }]] } }
+        { reply_markup: { inline_keyboard: [[{ text: 'Admin Panel ဖွင့်ရန်', url: `${APP_URL}/admin`, icon_custom_emoji_id: '5346034969737208590' }]] } }
       );
     } else if (text === '/start' || text.toLowerCase() === 'hi' || text.toLowerCase() === 'hello') {
       await sendWelcome(chatId, userName);
@@ -312,7 +314,8 @@ async function sendRandomSticker(chatId: number | string) {
 }
 
 async function sendWelcome(chatId: number | string, name: string = 'မိတ်ဆွေ') {
-  const welcomeText = `✨ <b>မင်္ဂလာပါ ${name}!</b>
+  const safeName = name.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const welcomeText = `<tg-emoji emoji-id="5346144452748553633">✨</tg-emoji> <b>မင်္ဂလာပါ ${safeName}!</b>
 
 <b>StickerCraft Bot (@sticker_craftt_bot)</b> မှ နွေးထွေးစွာ ကြိုဆိုပါသည်။
 
