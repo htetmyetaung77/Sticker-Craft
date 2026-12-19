@@ -3,7 +3,30 @@ import { GoogleGenAI } from '@google/genai';
 const apiKey = process.env.GEMINI_API_KEY;
 const ai = apiKey ? new GoogleGenAI({ apiKey, httpOptions: { headers: { 'User-Agent': 'aistudio-build' } } }) : null;
 
-export interface StickerImageResult { buffer: Buffer; mimeType: string; model: string; }
+export interface StickerImageResult { buffer: Buffer; mimeType: string; model: string; provider: 'gemini' | 'pollinations'; }
+
+function sniffImageMime(buf: Buffer): string | null {
+  if (buf.length > 3 && buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) return 'image/jpeg';
+  if (buf.length > 8 && buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47) return 'image/png';
+  if (buf.length > 12 && buf.toString('ascii', 0, 4) === 'RIFF' && buf.toString('ascii', 8, 12) === 'WEBP') return 'image/webp';
+  return null;
+}
+
+// Free no-key fallback: Pollinations image API
+async function generateViaPollinations(fullPrompt: string): Promise<StickerImageResult> {
+  const seed = Math.floor(Math.random() * 1_000_000);
+  const url = `https://image.pollinations.ai/prompt/${encodeURIComponent(fullPrompt)}?width=512&height=512&nologo=true&seed=${seed}`;
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 60_000);
+  try {
+    const res = await fetch(url, { signal: ctrl.signal, headers: { 'User-Agent': 'StickerCraft/1.0' } });
+    if (!res.ok) throw new Error(`Pollinations HTTP ${res.status}`);
+    const buffer = Buffer.from(await res.arrayBuffer());
+    const mimeType = sniffImageMime(buffer);
+    if (!mimeType || buffer.length < 1000) throw new Error('Pollinations returned non-image data');
+    return { buffer, mimeType, model: 'pollinations-flux', provider: 'pollinations' };
+  } finally { clearTimeout(timer); }
+}
 
 export class StickerGenError extends Error {
   status: number;
@@ -23,7 +46,6 @@ const STYLE_HINTS: Record<string, string> = {
 export async function generateStickerImage(opts: {
   prompt: string; style?: string; emotion?: string; caption?: string;
 }): Promise<StickerImageResult> {
-  if (!ai) throw new StickerGenError('AI image generation is not configured (GEMINI_API_KEY missing). / AI ပုံထုတ်စနစ် မပြင်ဆင်ရသေးပါ။', 503);
   const prompt = String(opts.prompt || '').trim().slice(0, 500);
   if (!prompt) throw new StickerGenError('Prompt is required. / Prompt ဖြည့်ပါ။', 400);
   const styleHint = STYLE_HINTS[String(opts.style || '')] || 'cute sticker illustration';
@@ -37,11 +59,11 @@ export async function generateStickerImage(opts: {
     caption ? `Include this exact short caption text at the bottom in bold rounded letters: "${caption}"` : 'No text in the image.',
   ].filter(Boolean).join(' ');
 
-  const models = [process.env.GEMINI_IMAGE_MODEL, 'gemini-2.5-flash-image', 'gemini-3-pro-image-preview'].filter(Boolean) as string[];
-  let lastError = '';
+  const models = ai ? [process.env.GEMINI_IMAGE_MODEL, 'gemini-2.5-flash-image', 'gemini-3-pro-image-preview'].filter(Boolean) as string[] : [];
+  let lastError = ai ? '' : 'GEMINI_API_KEY missing';
   for (const model of [...new Set(models)]) {
     try {
-      const response: any = await ai.models.generateContent({
+      const response: any = await ai!.models.generateContent({
         model,
         contents: fullPrompt,
         config: { responseModalities: ['TEXT', 'IMAGE'] } as any,
@@ -51,7 +73,7 @@ export async function generateStickerImage(opts: {
         const inline = part?.inlineData || part?.inline_data;
         if (inline?.data) {
           const buffer = Buffer.from(inline.data, 'base64');
-          if (buffer.length > 1000) return { buffer, mimeType: inline.mimeType || inline.mime_type || 'image/png', model };
+          if (buffer.length > 1000) return { buffer, mimeType: inline.mimeType || inline.mime_type || 'image/png', model, provider: 'gemini' };
         }
       }
       lastError = `Model ${model} returned no image.`;
@@ -62,10 +84,11 @@ export async function generateStickerImage(opts: {
       console.warn(`Gemini image model ${model} failed:`, lastError);
     }
   }
-  const friendly = /quota|rate|429|RESOURCE_EXHAUSTED/i.test(lastError)
-    ? 'AI quota ပြည့်နေပါသည်။ ခဏစောင့်ပြီး ပြန်စမ်းပါ။ (Gemini image quota exhausted — try again later.)'
-    : /api key|permission|403|401/i.test(lastError)
-      ? 'AI key/model access ပြဿနာ ရှိနေပါသည်။ Admin ကို အကြောင်းကြားပါ။ (Gemini key or model access problem.)'
-      : `AI ပုံ ထုတ်လို့ မရပါ။ ပြန်စမ်းကြည့်ပါ။ (${lastError})`;
-  throw new StickerGenError(friendly, 502);
+  // Gemini failed (quota/model/key) — free fallback so generation still works
+  try {
+    return await generateViaPollinations(fullPrompt);
+  } catch (fbErr: any) {
+    console.warn('Pollinations fallback failed:', String(fbErr?.message || fbErr).slice(0, 200));
+  }
+  throw new StickerGenError(`AI ပုံ ထုတ်လို့ မရပါ။ ခဏစောင့်ပြီး ပြန်စမ်းပါ။ (Gemini: ${lastError}; free fallback also failed.)`, 502);
 }

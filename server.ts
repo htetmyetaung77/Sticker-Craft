@@ -376,6 +376,7 @@ async function startServer() {
           mimeType: img.mimeType,
           sizeBytes: img.buffer.length,
           model: img.model,
+          provider: img.provider,
           remainingToday: 10 - (used + 1),
         },
       });

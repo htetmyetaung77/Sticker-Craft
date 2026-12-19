@@ -59,6 +59,7 @@ export const StickerMaker: React.FC<StickerMakerProps> = ({ lang, onAddToPack })
   const [aiImageUrl, setAiImageUrl] = useState<string | null>(null);
   const [genError, setGenError] = useState<string | null>(null);
   const [remainingToday, setRemainingToday] = useState<number | null>(null);
+  const [aiProvider, setAiProvider] = useState<string | null>(null);
   const [vipModalSticker, setVipModalSticker] = useState<StickerItem | null>(null);
   const [unlockedVipIds, setUnlockedVipIds] = useState<string[]>([]);
   
@@ -207,6 +208,7 @@ export const StickerMaker: React.FC<StickerMakerProps> = ({ lang, onAddToPack })
       setCustomPhotoUrl(null);
       setAiImageUrl(json.data.imageUrl);
       if (typeof json.data.remainingToday === 'number') setRemainingToday(json.data.remainingToday);
+      if (json.data.provider) setAiProvider(json.data.provider);
       confetti({ particleCount: 25, spread: 45, origin: { y: 0.6 }, colors: ['#6366f1', '#a855f7', '#ec4899'] });
     } catch (err: any) {
       setGenError(err?.message || 'AI ပုံ ထုတ်လို့ မရပါ။');
@@ -610,7 +612,7 @@ export const StickerMaker: React.FC<StickerMakerProps> = ({ lang, onAddToPack })
               <p className="mt-2 text-[11px] text-slate-500">
                 {lang === 'my'
                   ? `AI ပုံအမှန် ထုတ်ပေးပါသည်။ အခမဲ့ တစ်နေ့ ၁၀ ခု${remainingToday !== null ? ` (ဒီနေ့ ကျန် ${remainingToday} ခု)` : ''}။`
-                  : `Real AI image generation. Free limit 10/day${remainingToday !== null ? ` (${remainingToday} left today)` : ''}.`}
+                  : `Real AI image generation. Free limit 10/day${remainingToday !== null ? ` (${remainingToday} left today)` : ''}${aiProvider ? ` · via ${aiProvider}` : ''}.`}
               </p>
             </div>
           </div>
