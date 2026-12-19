@@ -12,20 +12,48 @@ function sniffImageMime(buf: Buffer): string | null {
   return null;
 }
 
-// Free no-key fallback: Pollinations image API
-async function generateViaPollinations(fullPrompt: string): Promise<StickerImageResult> {
+// Free no-key fallback: Pollinations Classic API.
+// Free tier: one image per IP at a time, at least 45s apart; beyond that it
+// returns 402 with Retry-After. Serialize calls and wait+retry once.
+let pollinationsQueue: Promise<unknown> = Promise.resolve();
+const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
+
+async function pollinationsOnce(fullPrompt: string): Promise<StickerImageResult> {
   const seed = Math.floor(Math.random() * 1_000_000);
-  const url = `https://image.pollinations.ai/prompt/${encodeURIComponent(fullPrompt)}?width=512&height=512&nologo=true&seed=${seed}`;
+  const url = `https://image.pollinations.ai/prompt/${encodeURIComponent(fullPrompt)}?width=512&height=512&seed=${seed}`;
   const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), 60_000);
+  const timer = setTimeout(() => ctrl.abort(), 90_000);
   try {
     const res = await fetch(url, { signal: ctrl.signal, headers: { 'User-Agent': 'StickerCraft/1.0' } });
+    if (res.status === 402 || res.status === 429) {
+      const retryAfter = Number(res.headers.get('retry-after')) || 45;
+      const err: any = new Error(`Pollinations HTTP ${res.status}`);
+      err.retryAfterSec = Math.min(Math.max(retryAfter, 1), 60);
+      throw err;
+    }
     if (!res.ok) throw new Error(`Pollinations HTTP ${res.status}`);
     const buffer = Buffer.from(await res.arrayBuffer());
     const mimeType = sniffImageMime(buffer);
     if (!mimeType || buffer.length < 1000) throw new Error('Pollinations returned non-image data');
-    return { buffer, mimeType, model: 'pollinations-flux', provider: 'pollinations' };
+    return { buffer, mimeType, model: 'pollinations-sana', provider: 'pollinations' };
   } finally { clearTimeout(timer); }
+}
+
+function generateViaPollinations(fullPrompt: string): Promise<StickerImageResult> {
+  const run = async (): Promise<StickerImageResult> => {
+    try {
+      return await pollinationsOnce(fullPrompt);
+    } catch (err: any) {
+      if (err?.retryAfterSec) {
+        await sleep(err.retryAfterSec * 1000 + 1000);
+        return pollinationsOnce(fullPrompt);
+      }
+      throw err;
+    }
+  };
+  const result = pollinationsQueue.then(run, run);
+  pollinationsQueue = result.catch(() => undefined);
+  return result;
 }
 
 export class StickerGenError extends Error {
