@@ -6,6 +6,7 @@ import { TelegramBotChat } from './components/TelegramBotChat';
 import { InviteFriends } from './components/InviteFriends';
 import { AdminPanel } from './components/AdminPanel';
 import { OurBots } from './components/OurBots';
+import { PrivacyPolicy } from './components/PrivacyPolicy';
 import { StickerItem, Language } from './types';
 import { INITIAL_PRESETS } from './utils/stickerPresets';
 import { translations } from './utils/translations';
@@ -20,6 +21,10 @@ export default function App() {
 
   if (typeof window !== 'undefined' && window.location.pathname === '/admin') {
     return <AdminPanel />;
+  }
+
+  if (typeof window !== 'undefined' && window.location.pathname === '/privacy') {
+    return <PrivacyPolicy />;
   }
 
   return (
@@ -78,6 +83,12 @@ export default function App() {
           </div>
 
           <div className="flex items-center gap-4">
+            <a
+              href="/privacy"
+              className="hover:text-indigo-400 transition-colors font-medium"
+            >
+              Privacy Policy
+            </a>
             <button
               type="button"
               onClick={() => setLang(lang === 'en' ? 'my' : 'en')}

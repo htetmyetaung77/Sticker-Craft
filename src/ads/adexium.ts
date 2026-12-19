@@ -6,8 +6,9 @@
  * stays off in production.
  *
  * Ads are only initialised inside a real Telegram Mini App session
- * (non-empty `window.Telegram.WebApp.initData`) and never on admin routes,
- * so plain web visitors and the Admin Panel never load the ad SDK.
+ * (non-empty `window.Telegram.WebApp.initData`) and never on admin or
+ * privacy routes, so plain web visitors, the Admin Panel, and the privacy
+ * page never load the ad SDK.
  */
 
 export const ADEXIUM_WID = '09735c1a-7372-403e-bfec-aa64ad6de6be';
@@ -38,12 +39,13 @@ declare global {
 
 let initialised = false;
 
-/** True only for a real Telegram Mini App session outside admin routes. */
+/** True only for a real Telegram Mini App session outside admin/privacy routes. */
 export function shouldInitialiseAdexium(
   pathname: string,
   initData: string | undefined,
 ): boolean {
   if (pathname === '/admin' || pathname.startsWith('/admin/')) return false;
+  if (pathname === '/privacy' || pathname.startsWith('/privacy/')) return false;
   return typeof initData === 'string' && initData.length > 0;
 }
 
