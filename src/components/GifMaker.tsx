@@ -278,10 +278,10 @@ export const GifMaker: React.FC<GifMakerProps> = ({ lang }) => {
   };
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+    <div className="mx-auto max-w-7xl px-4 py-5 sm:px-6 sm:py-8 lg:px-8">
       {/* Editorial Header */}
       <div className="mb-8">
-        <h1 className="font-display text-3xl sm:text-4xl font-extrabold tracking-tight text-white">
+        <h1 className="font-display text-[26px] leading-snug sm:text-4xl font-extrabold tracking-tight text-white">
           {t.gifTitle}
         </h1>
         <p className="mt-2 text-sm sm:text-base text-slate-400 max-w-3xl">
@@ -293,7 +293,7 @@ export const GifMaker: React.FC<GifMakerProps> = ({ lang }) => {
         {/* Left Column: Animation & Frame Controls (7 cols) */}
         <div className="lg:col-span-7 space-y-6">
           {/* Action Prompt input */}
-          <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5 shadow-sm space-y-3">
+          <div className="rounded-3xl border border-white/[0.07] bg-white/[0.03] p-4 sm:p-5 shadow-sm space-y-3">
             <label className="text-xs font-semibold text-slate-300 uppercase tracking-wider block">
               Action & Animation Description
             </label>
@@ -317,7 +317,7 @@ export const GifMaker: React.FC<GifMakerProps> = ({ lang }) => {
           </div>
 
           {/* Motion Effect Selector */}
-          <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5 shadow-sm">
+          <div className="rounded-3xl border border-white/[0.07] bg-white/[0.03] p-4 sm:p-5 shadow-sm">
             <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-3">
               {t.effectLabel}
             </label>
@@ -341,7 +341,7 @@ export const GifMaker: React.FC<GifMakerProps> = ({ lang }) => {
           </div>
 
           {/* Speed & Loop Controls */}
-          <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5 shadow-sm space-y-4">
+          <div className="rounded-3xl border border-white/[0.07] bg-white/[0.03] p-4 sm:p-5 shadow-sm space-y-4">
             <div>
               <div className="flex justify-between text-xs text-slate-300 font-semibold mb-1">
                 <span>{t.fpsLabel}</span>
@@ -405,7 +405,7 @@ export const GifMaker: React.FC<GifMakerProps> = ({ lang }) => {
 
         {/* Right Column: Player & Real-time Export (5 cols) */}
         <div className="lg:col-span-5 space-y-6">
-          <div className="sticky top-24 rounded-2xl border border-slate-800 bg-slate-900/60 p-5 shadow-sm space-y-4">
+          <div className="sticky top-24 rounded-3xl border border-white/[0.07] bg-white/[0.03] p-4 sm:p-5 shadow-sm space-y-4">
             <div className="flex items-center justify-between">
               <span className="text-xs font-semibold text-slate-300 uppercase tracking-wider">
                 Animation Playback

@@ -1,13 +1,28 @@
 @import "tailwindcss";
 
 @layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
   body {
-    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    font-family: 'Plus Jakarta Sans', 'Padauk', 'Noto Sans Myanmar', system-ui, -apple-system, sans-serif;
+    background-color: #070812;
+    overflow-x: hidden;
+    line-height: 1.55;
+  }
+  /* Burmese glyphs need extra line-height so stacked marks never clip */
+  .font-myanmar,
+  [lang='my'] {
+    line-height: 1.7;
+  }
+  button {
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
   }
 }
 
 .font-display {
-  font-family: 'Fredoka', 'Plus Jakarta Sans', sans-serif;
+  font-family: 'Fredoka', 'Plus Jakarta Sans', 'Padauk', 'Noto Sans Myanmar', sans-serif;
 }
 
 .font-mono-code {
@@ -15,10 +30,25 @@
 }
 
 .font-myanmar {
-  font-family: 'Padauk', sans-serif;
+  font-family: 'Padauk', 'Noto Sans Myanmar', sans-serif;
 }
 
-/* Custom scrollbars */
+/* Premium ambient background glow */
+.app-bg {
+  background:
+    radial-gradient(560px 320px at 85% -60px, rgba(217, 70, 239, 0.16), transparent 65%),
+    radial-gradient(520px 300px at -10% 240px, rgba(124, 58, 237, 0.14), transparent 65%),
+    radial-gradient(420px 260px at 55% 110%, rgba(245, 158, 11, 0.07), transparent 65%),
+    #070812;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  scrollbar-width: none;
+}
+
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;

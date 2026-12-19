@@ -308,22 +308,25 @@ export const StickerMaker: React.FC<StickerMakerProps> = ({ lang, onAddToPack })
   };
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-      {/* Editorial Header */}
-      <div className="mb-8">
-        <h1 className="font-display text-3xl sm:text-4xl font-extrabold tracking-tight text-white">
+    <div className="mx-auto max-w-7xl px-4 py-5 sm:px-6 sm:py-8 lg:px-8">
+      {/* Compact hero */}
+      <div className="mb-5 sm:mb-8">
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-fuchsia-400/30 bg-fuchsia-500/10 px-3 py-1 text-[11px] font-bold text-fuchsia-300">
+          ✨ AI Sticker Studio · 29 Styles
+        </span>
+        <h1 className="font-display mt-3 text-[26px] leading-snug sm:text-4xl font-extrabold tracking-tight text-white">
           {t.createStickerTitle}
         </h1>
-        <p className="mt-2 text-sm sm:text-base text-slate-400 max-w-3xl">
+        <p className="font-myanmar mt-1.5 text-sm sm:text-base text-slate-400 max-w-3xl">
           {t.createStickerSubtitle}
         </p>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-8 items-start">
         {/* Left Column: Generator Controls (7 cols) */}
-        <div className="lg:col-span-7 space-y-6">
+        <div className="lg:col-span-7 space-y-4 sm:space-y-6">
           {/* Custom Photo Upload Card */}
-          <div className="rounded-2xl border border-indigo-500/30 bg-gradient-to-r from-indigo-950/30 to-purple-950/20 p-5 shadow-sm">
+          <div className="rounded-3xl border border-fuchsia-400/25 bg-gradient-to-br from-violet-600/[0.14] via-fuchsia-600/[0.08] to-amber-500/[0.06] p-4 shadow-xl shadow-black/20 sm:p-5">
             <div className="flex items-center justify-between mb-3">
               <div className="flex items-center gap-2">
                 <ImagePlus className="h-5 w-5 text-indigo-400" />
@@ -368,7 +371,7 @@ export const StickerMaker: React.FC<StickerMakerProps> = ({ lang, onAddToPack })
           </div>
 
           {/* Prompt Box */}
-          <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5 shadow-sm">
+          <div className="rounded-3xl border border-white/[0.07] bg-white/[0.03] p-4 shadow-xl shadow-black/20 sm:p-5">
             <div className="flex items-center justify-between mb-2">
               <label className="text-xs font-semibold text-slate-300 uppercase tracking-wider">
                 Concept & Character Description
@@ -394,52 +397,37 @@ export const StickerMaker: React.FC<StickerMakerProps> = ({ lang, onAddToPack })
             </div>
 
             {/* Quick Prompt Ideas Row */}
-            <div className="mt-3 flex flex-wrap gap-1.5 items-center text-xs text-slate-400">
-              <span className="text-slate-500 font-medium">Quick ideas:</span>
-              <button
-                type="button"
-                onClick={() => setPrompt('Cute Shiba Inu eating hot ramen in space')}
-                className="hover:text-indigo-400 hover:underline cursor-pointer"
-              >
-                Shiba Ramen
-              </button>
-              <span aria-hidden="true">·</span>
-              <button
-                type="button"
-                onClick={() => setPrompt('Cyberpunk cat hacker with neon visor')}
-                className="hover:text-indigo-400 hover:underline cursor-pointer"
-              >
-                Cyber Cat
-              </button>
-              <span aria-hidden="true">·</span>
-              <button
-                type="button"
-                onClick={() => setPrompt('Chibi baby dragon sipping bubble tea')}
-                className="hover:text-indigo-400 hover:underline cursor-pointer"
-              >
-                Boba Dragon
-              </button>
-              <span aria-hidden="true">·</span>
-              <button
-                type="button"
-                onClick={() => setPrompt('ချစ်စရာ ကြောင်ကလေး မိုက်နေတာ')}
-                className="hover:text-indigo-400 hover:underline cursor-pointer font-myanmar"
-              >
-                မိုက်တဲ့ကြောင်ကလေး
-              </button>
+            <div className="mt-3 flex flex-wrap gap-1.5 items-center">
+              <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Quick ideas</span>
+              {[
+                { label: '😾 Grumpy Meme Cat', prompt: 'Grumpy cat side-eye meme reaction, photorealistic' },
+                { label: '⚡ Neon Anime', prompt: 'Cool anime swordsman with neon katana, cyberpunk city' },
+                { label: '🎮 Esports GG', prompt: 'Esports gamer character celebrating victory, GG' },
+                { label: '🐉 Fantasy Dragon', prompt: 'Majestic dragon with glowing wings, epic fantasy' },
+                { label: 'မိုက်တဲ့ကြောင်', prompt: 'နေကာမျက်မှန်တပ်ထားတဲ့ မိုက်တဲ့ကြောင်' },
+              ].map((idea) => (
+                <button
+                  key={idea.label}
+                  type="button"
+                  onClick={() => setPrompt(idea.prompt)}
+                  className="font-myanmar rounded-full border border-white/10 bg-white/[0.04] px-3 py-1.5 text-xs font-medium text-slate-300 transition-colors hover:border-fuchsia-400/50 hover:text-white active:bg-fuchsia-600/20"
+                >
+                  {idea.label}
+                </button>
+              ))}
             </div>
           </div>
 
           {/* Style Selector */}
-          <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5 shadow-sm">
+          <div className="rounded-3xl border border-white/[0.07] bg-white/[0.03] p-4 shadow-xl shadow-black/20 sm:p-5">
             <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-3">
               {t.styleLabel}
             </label>
 
-            <div className="flex gap-1.5 mb-3 overflow-x-auto pb-1">
+            <div className="flex flex-wrap gap-1.5 mb-3">
               {STYLE_CATEGORIES.map((cat) => (
                 <button key={cat.id} type="button" onClick={() => setStyleCategory(cat.id)}
-                  className={`shrink-0 px-3 py-1.5 rounded-full text-[11px] font-semibold border transition-all ${styleCategory === cat.id ? 'border-indigo-500 bg-indigo-600 text-white' : 'border-slate-800 bg-slate-950/60 text-slate-400 hover:text-slate-200'}`}>
+                  className={`font-myanmar px-3.5 py-2 rounded-full text-xs font-semibold border transition-all ${styleCategory === cat.id ? 'border-fuchsia-400 bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white shadow-md shadow-fuchsia-600/25' : 'border-white/10 bg-white/[0.03] text-slate-400 hover:text-white'}`}>
                   {(t as any).styleCategories?.[cat.id] || cat.id}
                 </button>
               ))}
@@ -450,23 +438,24 @@ export const StickerMaker: React.FC<StickerMakerProps> = ({ lang, onAddToPack })
                   key={style.id}
                   type="button"
                   onClick={() => setSelectedStyle(style.id)}
-                  className={`flex flex-col items-center justify-center p-2 rounded-xl border text-[11px] font-semibold transition-all ${
+                  className={`relative flex min-h-[92px] flex-col items-center justify-center p-2 rounded-2xl border text-[11px] font-semibold transition-all ${
                     selectedStyle === style.id
-                      ? 'border-indigo-500 bg-indigo-950/40 text-white shadow-sm ring-1 ring-indigo-500'
-                      : 'border-slate-800 bg-slate-950/60 text-slate-400 hover:border-slate-700 hover:text-slate-200'
+                      ? 'border-fuchsia-400 bg-fuchsia-500/15 text-white shadow-lg shadow-fuchsia-600/20 ring-2 ring-fuchsia-400'
+                      : 'border-white/[0.07] bg-white/[0.02] text-slate-400 hover:border-white/20 hover:text-slate-200'
                   }`}
                 >
                   {style.thumb
                     ? <img src={style.thumb} alt="" className="w-full h-14 object-cover rounded-lg mb-1.5" loading="lazy" />
                     : <span className={`w-full h-14 rounded-lg mb-1.5 bg-gradient-to-br ${style.previewColor} flex items-center justify-center text-2xl`}>{style.icon}</span>}
-                  <span className="truncate w-full text-center">{t.styles[style.id]}</span>
+                  {selectedStyle === style.id && <span className="absolute right-1.5 top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-fuchsia-500 text-[11px] font-bold text-white">✓</span>}
+                  <span className="font-myanmar w-full text-center leading-snug">{t.styles[style.id]}</span>
                 </button>
               ))}
             </div>
           </div>
 
           {/* Emotion & Expression Selector */}
-          <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5 shadow-sm">
+          <div className="rounded-3xl border border-white/[0.07] bg-white/[0.03] p-4 shadow-xl shadow-black/20 sm:p-5">
             <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-3">
               {t.emotionLabel}
             </label>
@@ -491,7 +480,7 @@ export const StickerMaker: React.FC<StickerMakerProps> = ({ lang, onAddToPack })
           </div>
 
           {/* Text Badge & Myanmar Catchphrases */}
-          <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5 shadow-sm space-y-4">
+          <div className="rounded-3xl border border-white/[0.07] bg-white/[0.03] p-4 shadow-xl shadow-black/20 sm:p-5 space-y-4">
             <div className="flex items-center justify-between">
               <label className="text-xs font-semibold text-slate-300 uppercase tracking-wider">
                 {t.captionLabel}
@@ -633,7 +622,7 @@ export const StickerMaker: React.FC<StickerMakerProps> = ({ lang, onAddToPack })
 
         {/* Right Column: Live Sticker Preview & Actions (5 cols) */}
         <div className="lg:col-span-5 space-y-6">
-          <div className="sticky top-24 rounded-2xl border border-slate-800 bg-slate-900/60 p-5 shadow-sm space-y-5">
+          <div className="sticky top-24 rounded-3xl border border-white/[0.07] bg-white/[0.03] p-4 shadow-xl shadow-black/20 sm:p-5 space-y-5">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <span className="text-xs font-semibold text-slate-300 uppercase tracking-wider">
@@ -798,13 +787,13 @@ export const StickerMaker: React.FC<StickerMakerProps> = ({ lang, onAddToPack })
         </div>
 
         {/* Category Pills Bar */}
-        <div className="flex items-center gap-2 overflow-x-auto pb-3 mb-5 no-scrollbar">
+        <div className="flex flex-wrap items-center gap-1.5 pb-1 mb-5">
           {CATEGORIES_LIST.map((cat) => (
             <button
               key={cat.id}
               type="button"
               onClick={() => setSelectedCategory(cat.id)}
-              className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all border ${
+              className={`flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold transition-all border ${
                 selectedCategory === cat.id
                   ? cat.id === 'vip' 
                     ? 'bg-amber-500 border-amber-400 text-slate-950 font-bold shadow-md shadow-amber-500/20'

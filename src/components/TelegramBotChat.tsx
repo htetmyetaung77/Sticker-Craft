@@ -420,14 +420,14 @@ AI Sticker နဲ့ GIF တွေ ထုတ်ပြီး Telegram မှာ �
         </div>
 
         {/* Quick Burmese Phrases Tray */}
-        <div className="px-4 py-2 border-t border-slate-800/80 bg-slate-900/60 overflow-x-auto flex items-center gap-2 no-scrollbar">
+        <div className="px-4 py-2.5 border-t border-white/[0.07] bg-white/[0.02] flex flex-wrap items-center gap-1.5">
           <span className="text-[11px] font-bold text-slate-400 shrink-0 font-myanmar">အမြန်ရွေးရန်:</span>
           {MYANMAR_STICKER_PHRASES.slice(0, 8).map((phrase, idx) => (
             <button
               key={idx}
               type="button"
               onClick={() => handleSendMessage(phrase)}
-              className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-200 font-myanmar whitespace-nowrap transition-colors"
+              className="px-3 py-1.5 rounded-full border border-white/10 bg-white/[0.04] hover:border-sky-400/50 text-xs text-slate-200 font-myanmar transition-colors"
             >
               {phrase}
             </button>

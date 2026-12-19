@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Navbar } from './components/Navbar';
 import { StickerMaker } from './components/StickerMaker';
 import { GifMaker } from './components/GifMaker';
@@ -19,6 +19,8 @@ export default function App() {
 
   const t = translations[lang];
 
+  useEffect(() => { window.scrollTo({ top: 0 }); }, [activeTab]);
+
   if (typeof window !== 'undefined' && window.location.pathname === '/admin') {
     return <AdminPanel />;
   }
@@ -28,7 +30,7 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col font-sans selection:bg-indigo-500 selection:text-white">
+    <div className="app-bg min-h-screen text-slate-100 flex flex-col font-sans selection:bg-fuchsia-500 selection:text-white">
       {/* Top Bar Navigation */}
       <Navbar
         activeTab={activeTab}
@@ -39,7 +41,7 @@ export default function App() {
       />
 
       {/* Main Content Area */}
-      <main className="flex-1 pb-16">
+      <main className="flex-1 pb-24 md:pb-16">
         {activeTab === 'stickers' && (
           <StickerMaker
             lang={lang}
@@ -72,7 +74,7 @@ export default function App() {
       <OurBots lang={lang} />
 
       {/* Clean Footer */}
-      <footer className="border-t border-slate-900 bg-slate-950/80 py-8 px-4 sm:px-6 lg:px-8">
+      <footer className="border-t border-white/[0.06] bg-black/20 py-8 px-4 pb-28 sm:px-6 md:pb-8 lg:px-8">
         <div className="mx-auto max-w-7xl flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
           <div className="flex items-center gap-2">
             <span className="font-display font-bold text-slate-300">StickerCraft Studio</span>
