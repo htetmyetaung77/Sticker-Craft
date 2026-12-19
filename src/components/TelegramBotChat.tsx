@@ -29,6 +29,7 @@ interface ChatMessage {
   sender: 'bot' | 'user';
   text?: string;
   stickerSvg?: string;
+  stickerImageUrl?: string;
   stickerTitle?: string;
   timestamp: string;
   buttons?: { label: string; action: string }[];
@@ -43,8 +44,8 @@ export const TelegramBotChat: React.FC<TelegramBotChatProps> = ({
       id: 'msg-1',
       sender: 'bot',
       text: lang === 'my' 
-        ? '✨ မင်္ဂလာပါ! <b>StickerCraft Bot (@sticker_craftt_bot)</b> တိုက်ရိုက် စမ်းသပ်ခန်းမှ ကြိုဆိုပါသည်။\n\nTelegram စတစ်ကာ အလန်းစားများ ထုတ်လုပ်ရန်နှင့် VIP ဝယ်ယူရန် အောက်ပါ ခလုတ်များကို နှိပ်ပါ သို့မဟုတ် စာတို ရိုက်ပို့ပေးပါ:'
-        : '✨ Welcome to <b>StickerCraft Bot (@sticker_craftt_bot)</b> Live Studio!\n\nGenerate expressive Telegram stickers or unlock VIP below:',
+        ? '✨ မင်္ဂလာပါ! <b>StickerCraft Bot (@sticker_craftt_bot)</b> Web စမ်းသပ်ခန်းမှ ကြိုဆိုပါသည်။\n\nTelegram စတစ်ကာ အလန်းစားများ ထုတ်လုပ်ရန်နှင့် VIP ဝယ်ယူရန် အောက်ပါ ခလုတ်များကို နှိပ်ပါ သို့မဟုတ် စာတို ရိုက်ပို့ပေးပါ:'
+        : '✨ Welcome to <b>StickerCraft Bot (@sticker_craftt_bot)</b> Web Studio!\n\nGenerate expressive Telegram stickers or unlock VIP below:',
       timestamp: 'Just now',
       buttons: [
         { label: '🎨 AI Sticker ထုတ်မည်', action: 'gen_sticker' },
@@ -63,6 +64,18 @@ export const TelegramBotChat: React.FC<TelegramBotChatProps> = ({
     chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages, isTyping]);
 
+  const generateRealSticker = async (promptText: string) => {
+    setIsTyping(true);
+    try {
+      const res = await fetch('/api/generate-sticker', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ prompt: promptText, style: '3d-cute', emotion: 'joy', caption: '' }) });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || !json.data?.imageUrl) throw new Error(json.error || 'AI ပုံ ထုတ်လို့ မရပါ။');
+      setMessages((prev) => [...prev, { id: 'bot-' + Date.now(), sender: 'bot', text: `🎨 <b>AI စတစ်ကာ အမှန် ထုတ်ပြီးပါပြီ!</b>\n<i>"${promptText}"</i>`, stickerImageUrl: json.data.imageUrl, stickerTitle: promptText, timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }), buttons: [{ label: '✨ နောက်တစ်ခု ထပ်ထုတ်မည်', action: 'gen_sticker' }] }]);
+    } catch (err: any) {
+      setMessages((prev) => [...prev, { id: 'bot-' + Date.now(), sender: 'bot', text: `❌ ${err?.message || 'AI ပုံ ထုတ်လို့ မရပါ။ ပြန်စမ်းကြည့်ပါ။'}`, timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) }]);
+    } finally { setIsTyping(false); }
+  };
+
   const handleSendMessage = (textToSend?: string) => {
     const text = (textToSend || inputText).trim();
     if (!text) return;
@@ -76,8 +89,11 @@ export const TelegramBotChat: React.FC<TelegramBotChatProps> = ({
 
     setMessages((prev) => [...prev, userMsg]);
     if (!textToSend) setInputText('');
+    const isCommand = text.startsWith('/') || ['hi','hello'].includes(text.toLowerCase()) || /referral|review|boost|vip|ဖိတ်|သုံးသပ်|ဝယ်|bonus|ဘောနပ်စ်/i.test(text);
+    if (!isCommand) { void generateRealSticker(text); return; }
+    if (text === '/random') { void generateRealSticker('cute surprise mascot character, joyful pose'); return; }
 
-    // Bot Auto-Response Simulation with real Telegram Sticker Engine
+    // Bot menu responses
     setIsTyping(true);
     setTimeout(() => {
       setIsTyping(false);
@@ -335,18 +351,19 @@ AI Sticker နဲ့ GIF တွေ ထုတ်ပြီး Telegram မှာ �
                     )}
 
                     {/* Rendered Telegram Sticker Preview in Chat */}
-                    {msg.stickerSvg && (
+                    {(msg.stickerImageUrl || msg.stickerSvg) && (
                       <div className="mt-3 pt-3 border-t border-slate-800 flex flex-col items-center">
-                        <div 
-                          className="w-48 h-48 sm:w-56 sm:h-56 p-2 cursor-pointer transition-transform hover:scale-105"
-                          dangerouslySetInnerHTML={{ __html: msg.stickerSvg }}
-                        />
+                        {msg.stickerImageUrl ? (
+                          <img src={msg.stickerImageUrl} alt={msg.stickerTitle || 'AI sticker'} className="w-48 h-48 sm:w-56 sm:h-56 object-contain p-2 cursor-pointer transition-transform hover:scale-105 rounded-2xl" />
+                        ) : (
+                          <div className="w-48 h-48 sm:w-56 sm:h-56 p-2 cursor-pointer transition-transform hover:scale-105" dangerouslySetInnerHTML={{ __html: msg.stickerSvg || '' }} />
+                        )}
 
                         {/* Quick Sticker Actions */}
                         <div className="mt-2 flex items-center gap-2">
                           <button
                             type="button"
-                            onClick={() => handleDownloadSticker(msg.stickerSvg!, msg.stickerTitle || 'sticker')}
+                            onClick={() => msg.stickerImageUrl ? (() => { const a=document.createElement('a'); a.href=msg.stickerImageUrl!; a.download='stickercraft_ai_sticker.png'; a.click(); })() : handleDownloadSticker(msg.stickerSvg!, msg.stickerTitle || 'sticker')}
                             className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200 transition-colors"
                           >
                             <Download className="h-3 w-3 text-emerald-400" />

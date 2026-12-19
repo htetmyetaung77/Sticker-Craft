@@ -5,6 +5,7 @@ import path from 'path';
 import crypto from 'crypto';
 import { fileURLToPath } from 'url';
 import { startTelegramBotService } from './telegramBotService';
+import { generateStickerImage, StickerGenError } from './stickerImage';
 import {
   createVipRequest,
   decideVipRequest,
@@ -350,67 +351,38 @@ async function startServer() {
     });
   });
 
-  // AI Sticker Generation Prompt Enhancer & Concept Generator
+  // Real AI sticker image generation (Gemini image model)
+  const genRateLimit = new Map<string, { day: string; count: number }>();
   app.post('/api/generate-sticker', async (req: Request, res: Response) => {
     try {
-      const { prompt, style = '3d-cute', emotion = 'joy', caption = '' } = req.body;
-
-      if (!prompt) {
-        return res.status(400).json({ error: 'Prompt is required' });
+      const { prompt, style = '3d-cute', emotion = 'joy', caption = '' } = req.body || {};
+      if (!String(prompt || '').trim()) {
+        return res.status(400).json({ success: false, error: 'Prompt is required. / Prompt ဖြည့်ပါ။' });
       }
-
-      let aiEnhanced = {
-        title: prompt.slice(0, 30),
-        refinedPrompt: prompt,
-        colorPalette: ['#6366f1', '#ec4899', '#facc15'],
-        suggestedCaption: caption || 'COOL!',
-        tags: [style, emotion],
-      };
-
-      if (ai) {
-        try {
-          const response = await ai.models.generateContent({
-            model: 'gemini-3.8-flash',
-            contents: `You are an expert sticker and mascot designer.
-The user wants a sticker with:
-- Concept: "${prompt}"
-- Art Style: "${style}"
-- Emotion/Vibe: "${emotion}"
-- Optional caption: "${caption}"
-
-Provide a JSON object with:
-{
-  "title": "A short catchy 2-3 word sticker title",
-  "refinedPrompt": "A vivid description of the sticker character, colors, and iconic pose with bold clean sticker outlines and transparent background",
-  "colorPalette": ["#hex1", "#hex2", "#hex3"],
-  "suggestedCaption": "A short funny 1-2 word sticker text",
-  "tags": ["tag1", "tag2", "tag3"]
-}`,
-            config: {
-              responseMimeType: 'application/json',
-            },
-          });
-
-          if (response.text) {
-            const parsed = JSON.parse(response.text.trim());
-            aiEnhanced = {
-              ...aiEnhanced,
-              ...parsed,
-            };
-          }
-        } catch (genErr) {
-          console.warn('Gemini generateContent notice (falling back gracefully):', genErr);
-        }
+      const ip = req.ip || req.socket.remoteAddress || 'unknown';
+      const day = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Yangon' });
+      const entry = genRateLimit.get(ip);
+      const used = entry && entry.day === day ? entry.count : 0;
+      if (used >= 10) {
+        return res.status(429).json({ success: false, error: 'ဒီနေ့အတွက် အခမဲ့ AI sticker ၁၀ ခု ပြည့်သွားပါပြီ။ မနက်ဖြန် ပြန်စမ်းပါ။ (Daily free limit of 10 AI stickers reached.)' });
       }
-
+      const img = await generateStickerImage({ prompt: String(prompt), style: String(style), emotion: String(emotion), caption: String(caption) });
+      genRateLimit.set(ip, { day, count: used + 1 });
       void incrementCounter('generations');
       return res.json({
         success: true,
-        data: aiEnhanced,
+        data: {
+          imageUrl: `data:${img.mimeType};base64,${img.buffer.toString('base64')}`,
+          mimeType: img.mimeType,
+          sizeBytes: img.buffer.length,
+          model: img.model,
+          remainingToday: 10 - (used + 1),
+        },
       });
     } catch (error: any) {
-      console.error('Error generating sticker:', error);
-      res.status(500).json({ error: error.message || 'Failed to process sticker request' });
+      const status = error instanceof StickerGenError ? error.status : 500;
+      console.error('Error generating sticker image:', error?.message || error);
+      return res.status(status).json({ success: false, error: error?.message || 'AI ပုံ ထုတ်လို့ မရပါ။' });
     }
   });
 

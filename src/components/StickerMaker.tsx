@@ -56,6 +56,9 @@ export const StickerMaker: React.FC<StickerMakerProps> = ({ lang, onAddToPack })
   const [copied, setCopied] = useState(false);
   const [added, setAdded] = useState(false);
   const [customPhotoUrl, setCustomPhotoUrl] = useState<string | null>(null);
+  const [aiImageUrl, setAiImageUrl] = useState<string | null>(null);
+  const [genError, setGenError] = useState<string | null>(null);
+  const [remainingToday, setRemainingToday] = useState<number | null>(null);
   const [vipModalSticker, setVipModalSticker] = useState<StickerItem | null>(null);
   const [unlockedVipIds, setUnlockedVipIds] = useState<string[]>([]);
   
@@ -67,7 +70,7 @@ export const StickerMaker: React.FC<StickerMakerProps> = ({ lang, onAddToPack })
 
   // Update SVG preview whenever parameters change
   useEffect(() => {
-    if (customPhotoUrl) return; // Using uploaded photo mode
+    if (customPhotoUrl || aiImageUrl) return;
     const svg = generateStickerSvg(
       prompt,
       selectedStyle,
@@ -75,7 +78,7 @@ export const StickerMaker: React.FC<StickerMakerProps> = ({ lang, onAddToPack })
       captionPosition === 'none' ? undefined : caption
     );
     setCurrentSvg(svg);
-  }, [prompt, selectedStyle, selectedEmotion, caption, captionPosition, outlineWidth, hasShadow, customPhotoUrl]);
+  }, [prompt, selectedStyle, selectedEmotion, caption, captionPosition, outlineWidth, hasShadow, customPhotoUrl, aiImageUrl]);
 
   // Render SVG or custom photo to 512x512 canvas for export
   useEffect(() => {
@@ -84,13 +87,26 @@ export const StickerMaker: React.FC<StickerMakerProps> = ({ lang, onAddToPack })
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    if (customPhotoUrl) {
+    if (aiImageUrl || customPhotoUrl) {
       // Draw custom uploaded photo with sticker die-cut border
       const img = new Image();
       img.crossOrigin = 'anonymous';
       img.onload = () => {
         ctx.clearRect(0, 0, 512, 512);
-
+        if (aiImageUrl) {
+          // Real AI sticker: draw full square, caption badge on top
+          ctx.drawImage(img, 0, 0, 512, 512);
+          if (captionPosition !== 'none' && caption) {
+            const badgeY = captionPosition === 'top' ? 44 : 468;
+            ctx.save();
+            ctx.fillStyle = '#1e1b4b'; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 4;
+            ctx.beginPath(); ctx.roundRect(106, badgeY - 24, 300, 48, 24); ctx.fill(); ctx.stroke();
+            ctx.font = 'bold 22px "Padauk", sans-serif'; ctx.fillStyle = '#ffffff';
+            ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            ctx.fillText(caption, 256, badgeY); ctx.restore();
+          }
+          return;
+        }
         // Die-cut white border
         if (outlineWidth > 0) {
           ctx.save();
@@ -139,7 +155,7 @@ export const StickerMaker: React.FC<StickerMakerProps> = ({ lang, onAddToPack })
           ctx.restore();
         }
       };
-      img.src = customPhotoUrl;
+      img.src = aiImageUrl || customPhotoUrl || '';
     } else if (currentSvg) {
       const img = new Image();
       const svgBlob = new Blob([currentSvg], { type: 'image/svg+xml;charset=utf-8' });
@@ -152,7 +168,7 @@ export const StickerMaker: React.FC<StickerMakerProps> = ({ lang, onAddToPack })
       };
       img.src = url;
     }
-  }, [currentSvg, customPhotoUrl, caption, captionPosition, outlineWidth, hasShadow]);
+  }, [currentSvg, customPhotoUrl, aiImageUrl, caption, captionPosition, outlineWidth, hasShadow]);
 
   // Handle image upload from device
   const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -162,15 +178,16 @@ export const StickerMaker: React.FC<StickerMakerProps> = ({ lang, onAddToPack })
     const reader = new FileReader();
     reader.onload = (event) => {
       if (typeof event.target?.result === 'string') {
+        setAiImageUrl(null);
         setCustomPhotoUrl(event.target.result);
       }
     };
     reader.readAsDataURL(file);
   };
 
-  // Handle AI generation request
+  // Handle AI generation request (real Gemini image)
   const handleGenerate = async () => {
-    setCustomPhotoUrl(null); // Reset to AI SVG mode
+    setGenError(null);
     setIsGenerating(true);
     try {
       const response = await fetch('/api/generate-sticker', {
@@ -183,28 +200,24 @@ export const StickerMaker: React.FC<StickerMakerProps> = ({ lang, onAddToPack })
           caption: captionPosition !== 'none' ? caption : '',
         }),
       });
-
-      if (response.ok) {
-        const json = await response.json();
-        if (json.data?.suggestedCaption) {
-          setCaption(json.data.suggestedCaption);
-        }
+      const json = await response.json().catch(() => ({}));
+      if (!response.ok || !json.data?.imageUrl) {
+        throw new Error(json.error || (lang === 'my' ? 'AI ပုံ ထုတ်လို့ မရပါ။ ပြန်စမ်းကြည့်ပါ။' : 'AI image generation failed. Please retry.'));
       }
-    } catch (err) {
-      console.warn('API notice (rendered offline preview gracefully):', err);
+      setCustomPhotoUrl(null);
+      setAiImageUrl(json.data.imageUrl);
+      if (typeof json.data.remainingToday === 'number') setRemainingToday(json.data.remainingToday);
+      confetti({ particleCount: 25, spread: 45, origin: { y: 0.6 }, colors: ['#6366f1', '#a855f7', '#ec4899'] });
+    } catch (err: any) {
+      setGenError(err?.message || 'AI ပုံ ထုတ်လို့ မရပါ။');
     } finally {
       setIsGenerating(false);
-      confetti({
-        particleCount: 25,
-        spread: 45,
-        origin: { y: 0.6 },
-        colors: ['#6366f1', '#a855f7', '#ec4899'],
-      });
     }
   };
 
   const handleInspire = () => {
     setCustomPhotoUrl(null);
+    setAiImageUrl(null);
     const randomPrompt = SAMPLE_PROMPTS[Math.floor(Math.random() * SAMPLE_PROMPTS.length)];
     setPrompt(randomPrompt);
     const randomStyle = STYLES_LIST[Math.floor(Math.random() * STYLES_LIST.length)].id;
@@ -281,6 +294,7 @@ export const StickerMaker: React.FC<StickerMakerProps> = ({ lang, onAddToPack })
 
   const handleLoadPreset = (preset: StickerItem) => {
     setCustomPhotoUrl(null);
+    setAiImageUrl(null);
     setPrompt(preset.prompt);
     setSelectedStyle(preset.style);
     setSelectedEmotion(preset.emotion);
@@ -585,6 +599,19 @@ export const StickerMaker: React.FC<StickerMakerProps> = ({ lang, onAddToPack })
                 <Wand2 className={`h-4 w-4 ${isGenerating ? 'animate-spin' : ''}`} />
                 <span>{isGenerating ? t.generating : t.generateBtn}</span>
               </button>
+              {genError && (
+                <div className="mt-3 rounded-xl border border-rose-500/40 bg-rose-950/40 p-3 text-xs text-rose-200">
+                  <p>{genError}</p>
+                  <button type="button" onClick={handleGenerate} disabled={isGenerating} className="mt-2 font-bold underline">
+                    {lang === 'my' ? 'ပြန်စမ်းမည်' : 'Retry'}
+                  </button>
+                </div>
+              )}
+              <p className="mt-2 text-[11px] text-slate-500">
+                {lang === 'my'
+                  ? `AI ပုံအမှန် ထုတ်ပေးပါသည်။ အခမဲ့ တစ်နေ့ ၁၀ ခု${remainingToday !== null ? ` (ဒီနေ့ ကျန် ${remainingToday} ခု)` : ''}။`
+                  : `Real AI image generation. Free limit 10/day${remainingToday !== null ? ` (${remainingToday} left today)` : ''}.`}
+              </p>
             </div>
           </div>
         </div>
@@ -618,16 +645,16 @@ export const StickerMaker: React.FC<StickerMakerProps> = ({ lang, onAddToPack })
               />
 
               {/* Rendered Sticker Artwork */}
-              {customPhotoUrl ? (
+              {(aiImageUrl || customPhotoUrl) ? (
                 <div className="relative z-10 w-full h-full flex flex-col items-center justify-center">
                   <div 
-                    className="relative w-72 h-72 rounded-full overflow-hidden border-[12px] border-white shadow-2xl flex items-center justify-center"
+                    className={aiImageUrl ? "relative w-full h-full rounded-2xl overflow-hidden flex items-center justify-center" : "relative w-72 h-72 rounded-full overflow-hidden border-[12px] border-white shadow-2xl flex items-center justify-center"}
                     style={{
                       boxShadow: hasShadow ? '0 20px 25px -5px rgba(0, 0, 0, 0.5)' : 'none',
                     }}
                   >
                     <img 
-                      src={customPhotoUrl} 
+                      src={aiImageUrl || customPhotoUrl || ''} 
                       alt="Custom Sticker" 
                       className="w-full h-full object-cover"
                     />

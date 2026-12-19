@@ -12,6 +12,8 @@
  * - WebApp link configured to https://stickercraft.com
  */
 
+import { generateStickerImage } from './stickerImage';
+
 const TELEGRAM_BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN || '';
 const TG_API = `https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}`;
 const APP_URL = process.env.APP_URL || 'https://stickercraft-gif-studio.onrender.com';
@@ -160,6 +162,41 @@ export function startTelegramBotService() {
   pollLoop().catch((e) => console.error('Telegram polling error:', e));
 }
 
+
+const botGenLimit = new Map<string, { day: string; count: number }>();
+async function sendGeneratedSticker(chatId: number | string, prompt: string, caption = '') {
+  const day = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Yangon' });
+  const key = String(chatId);
+  const entry = botGenLimit.get(key);
+  const used = entry && entry.day === day ? entry.count : 0;
+  if (used >= 10) {
+    await sendTelegramMessage(chatId, '⚠️ ဒီနေ့အတွက် အခမဲ့ AI sticker ၁၀ ခု ပြည့်သွားပါပြီ။ မနက်ဖြန် ပြန်စမ်းပါ။', { reply_markup: MAIN_KEYBOARD });
+    return;
+  }
+  await sendTelegramMessage(chatId, '🎨 AI sticker ထုတ်နေပါသည်… ခဏစောင့်ပါ။');
+  try {
+    const img = await generateStickerImage({ prompt, caption });
+    botGenLimit.set(key, { day, count: used + 1 });
+    const ext = img.mimeType.includes('webp') ? 'webp' : img.mimeType.includes('jpeg') ? 'jpg' : 'png';
+    // Try real Telegram sticker first, fall back to photo
+    const form = new FormData();
+    form.append('chat_id', String(chatId));
+    form.append('sticker', new Blob([new Uint8Array(img.buffer)], { type: img.mimeType }), `sticker.${ext}`);
+    const res = await fetch(`${TG_API}/sendSticker`, { method: 'POST', body: form });
+    const data: any = await res.json().catch(() => ({}));
+    if (!data.ok) {
+      const form2 = new FormData();
+      form2.append('chat_id', String(chatId));
+      form2.append('caption', `🎨 ${prompt.slice(0, 200)}`);
+      form2.append('photo', new Blob([new Uint8Array(img.buffer)], { type: img.mimeType }), `sticker.${ext}`);
+      await fetch(`${TG_API}/sendPhoto`, { method: 'POST', body: form2 });
+    }
+    await sendTelegramMessage(chatId, `✅ ပြီးပါပြီ! ဒီနေ့ ကျန် ${10 - (used + 1)} ခု။ နောက်တစ်ခု လိုချင်ရင် prompt ရိုက်ပို့ပါ။`, { reply_markup: MAIN_KEYBOARD });
+  } catch (err: any) {
+    await sendTelegramMessage(chatId, `❌ ${String(err?.message || 'AI ပုံ ထုတ်လို့ မရပါ။ ပြန်စမ်းကြည့်ပါ။').slice(0, 500)}`, { reply_markup: MAIN_KEYBOARD });
+  }
+}
+
 async function handleTelegramUpdate(update: any) {
   // 1. Handle Inline Button Clicks (Callback Queries)
   if (update.callback_query) {
@@ -198,41 +235,17 @@ async function handleTelegramUpdate(update: any) {
         { reply_markup: STICKER_KEYBOARD }
       );
     } else if (data === 'stick_cool') {
-      await sendTelegramMessage(
-        chatId,
-        `😎 <b>[မိုက်တယ်ဟေ့ 🔥] Telegram Sticker အသင့်ဖြစ်ပါပြီ!</b>\n\n🎨 စတိုင်: 3D Cute Red Panda with Sunglasses\n💬 စာတန်း: <i>မိုက်တယ်ဟေ့ 🔥</i>\n📐 Resolution: 512x512 Telegram Standard WebP\n\n🌐 Web App တွင် ကြည့်ရှုဒေါင်းလုဒ်ရယူရန်: ${APP_URL}`,
-        { reply_markup: MAIN_KEYBOARD }
-      );
+      await sendGeneratedSticker(chatId, 'cute red panda wearing sunglasses, cool pose', 'မိုက်တယ်ဟေ့ 🔥');
     } else if (data === 'stick_love') {
-      await sendTelegramMessage(
-        chatId,
-        `💖 <b>[ချစ်တယ်နော် ❤️] Telegram Sticker အသင့်ဖြစ်ပါပြီ!</b>\n\n🎨 စတိုင်: Chibi Fluffy Love Kitten with Blushing Hearts\n💬 စာတန်း: <i>ချစ်တယ်နော် ❤️</i>\n📐 Resolution: 512x512 Telegram Standard WebP\n\n🌐 Web App တွင် ကြည့်ရှုဒေါင်းလုဒ်ရယူရန်: ${APP_URL}`,
-        { reply_markup: MAIN_KEYBOARD }
-      );
+      await sendGeneratedSticker(chatId, 'chibi kitten hugging a red heart, blushing', 'ချစ်တယ်နော် ❤️');
     } else if (data === 'stick_laugh') {
-      await sendTelegramMessage(
-        chatId,
-        `🤣 <b>[ဟဲဟဲ 😂] Telegram Sticker အသင့်ဖြစ်ပါပြီ!</b>\n\n🎨 စတိုင်: Comic Funny Meme Frog with Tears of Joy\n💬 စာတန်း: <i>ဟဲဟဲ 😂</i>\n📐 Resolution: 512x512 Telegram Standard WebP\n\n🌐 Web App တွင် ကြည့်ရှုဒေါင်းလုဒ်ရယူရန်: ${APP_URL}`,
-        { reply_markup: MAIN_KEYBOARD }
-      );
+      await sendGeneratedSticker(chatId, 'funny meme frog laughing with tears of joy', 'ဟဲဟဲ 😂');
     } else if (data === 'stick_miss') {
-      await sendTelegramMessage(
-        chatId,
-        `🥺 <b>[လွမ်းတယ်နော် 🥺] Telegram Sticker အသင့်ဖြစ်ပါပြီ!</b>\n\n🎨 စတိုင်: Chibi Sad Puppy with Big Watery Eyes\n💬 စာတန်း: <i>လွမ်းတယ်နော် 🥺</i>\n📐 Resolution: 512x512 Telegram Standard WebP\n\n🌐 Web App တွင် ကြည့်ရှုဒေါင်းလုဒ်ရယူရန်: ${APP_URL}`,
-        { reply_markup: MAIN_KEYBOARD }
-      );
+      await sendGeneratedSticker(chatId, 'sad chibi puppy with big watery eyes', 'လွမ်းတယ်နော် 🥺');
     } else if (data === 'stick_fight') {
-      await sendTelegramMessage(
-        chatId,
-        `💪 <b>[အားတင်းထား 💪] Telegram Sticker အသင့်ဖြစ်ပါပြီ!</b>\n\n🎨 စတိုင်: Motivational Cyber Champion Panda\n💬 စာတန်း: <i>အားတင်းထား 💪</i>\n📐 Resolution: 512x512 Telegram Standard WebP`,
-        { reply_markup: MAIN_KEYBOARD }
-      );
+      await sendGeneratedSticker(chatId, 'motivational panda champion flexing muscles', 'အားတင်းထား 💪');
     } else if (data === 'stick_food') {
-      await sendTelegramMessage(
-        chatId,
-        `🍜 <b>[စားပြီးပြီလား 🍜] Telegram Sticker အသင့်ဖြစ်ပါပြီ!</b>\n\n🎨 စတိုင်: 3D Kawaii Boba & Spicy Noodles\n💬 စာတန်း: <i>စားပြီးပြီလား 🍜</i>\n📐 Resolution: 512x512 Telegram Standard WebP`,
-        { reply_markup: MAIN_KEYBOARD }
-      );
+      await sendGeneratedSticker(chatId, 'kawaii character eating spicy noodles with bubble tea', 'စားပြီးပြီလား 🍜');
     }
     return;
   }
@@ -260,12 +273,8 @@ async function handleTelegramUpdate(update: any) {
     } else if (text === '/random') {
       await sendRandomSticker(chatId);
     } else if (text.startsWith('/sticker')) {
-      const prompt = text.replace('/sticker', '').trim() || 'Super cool mascot sticker';
-      await sendTelegramMessage(
-        chatId,
-        `🎨 <b>စတစ်ကာ ဖန်တီးပြီးစီးပါပြီ!</b>\n\n✨ <b>Prompt:</b> <i>"${prompt}"</i>\n✨ <b>Format:</b> Telegram Standard 512x512 Transparent WebP\n✨ <b>ဒီဇိုင်း:</b> Multi-layer Vector Outline with Comic Speech Bubble\n\n🌐 Web App မျက်နှာပြင်တွင် စိတ်ကြိုက် ပြင်ဆင်ဒေါင်းလုဒ် ရယူရန်:\n${APP_URL}`,
-        { reply_markup: MAIN_KEYBOARD }
-      );
+      const prompt = text.replace('/sticker', '').trim() || 'super cool mascot';
+      await sendGeneratedSticker(chatId, prompt);
     } else if (text.startsWith('/boost')) {
       await sendTelegramMessage(chatId, 'ℹ️ Channel Booster feature ကို ဖယ်ရှားလိုက်ပါပြီ။ AI Sticker နဲ့ GIF ပဲ ထုတ်နိုင်ပါသည်။', { reply_markup: MAIN_KEYBOARD });
     } else if (text === '/vip' || text === '/pay' || text.includes('ဝယ်') || text.includes('payment')) {
@@ -284,31 +293,21 @@ Transaction ID: <code>${text}</code>
         { reply_markup: MAIN_KEYBOARD }
       );
     } else {
-      // General message - treat as sticker prompt
-      await sendTelegramMessage(
-        chatId,
-        `✨ <b>"${text}" အတွက် Telegram စတစ်ကာ ဖန်တီးပေးထားပါသည်!</b>\n\nအောက်ပါ ရွေးချယ်မှုများမှတစ်ဆင့် ဆက်လက် ဆောင်ရွက်နိုင်ပါသည်:`,
-        { reply_markup: MAIN_KEYBOARD }
-      );
+      await sendGeneratedSticker(chatId, text);
     }
   }
 }
 
 async function sendRandomSticker(chatId: number | string) {
-  const surpriseStickers = [
-    { title: 'မိုက်တယ်ဟေ့ 🔥', style: '3D Cute Red Panda', desc: 'စူပါကူးလ် နေကာမျက်မှန်နှင့် ပန်ဒါနီစတစ်ကာ' },
-    { title: 'ချစ်တယ်နော် ❤️', style: 'Chibi Kitten Romance', desc: 'အသည်းပုံ ရင်ခွင်ပိုက် ကြောင်ကလေး' },
-    { title: 'ဟဲဟဲ 😂', style: 'Funny Meme Frog', desc: 'မျက်ရည်ကျအောင် ရယ်နေသော ဖားပြုတ်မီမ်း' },
-    { title: 'သူဌေးမင်း 💰', style: 'VIP Gold Tiger', desc: 'ရွှေဆွဲကြိုးနှင့် ကျားသူဌေးစတစ်ကာ' },
-    { title: 'လွမ်းတယ်နော် 🥺', style: 'Sweet Puppy Eyes', desc: 'မျက်ရည်ဝဲနေသော ခွေးပေါက်စကလေး' },
+  const ideas = [
+    { prompt: 'cute red panda wearing sunglasses, cool pose', caption: 'မိုက်တယ်ဟေ့ 🔥' },
+    { prompt: 'chibi kitten hugging a red heart', caption: 'ချစ်တယ်နော် ❤️' },
+    { prompt: 'funny meme frog laughing with tears of joy', caption: 'ဟဲဟဲ 😂' },
+    { prompt: 'golden tiger wearing a gold chain, rich boss', caption: 'သူဌေးမင်း 💰' },
+    { prompt: 'sad chibi puppy with big watery eyes', caption: 'လွမ်းတယ်နော် 🥺' },
   ];
-  const item = surpriseStickers[Math.floor(Math.random() * surpriseStickers.length)];
-
-  await sendTelegramMessage(
-    chatId,
-    `🎲 <b>Surprise Telegram Sticker ရရှိပါပြီ!</b>\n\n💬 <b>စာတန်း:</b> <i>"${item.title}"</i>\n🎨 <b>စတိုင်:</b> ${item.style}\n📝 <b>အကြောင်းအရာ:</b> ${item.desc}\n\n🌐 Web App (${APP_URL}) တွင် စိတ်ကြိုက် ပြင်ဆင်နိုင်ပါသည်!`,
-    { reply_markup: MAIN_KEYBOARD }
-  );
+  const item = ideas[Math.floor(Math.random() * ideas.length)];
+  await sendGeneratedSticker(chatId, item.prompt, item.caption);
 }
 
 async function sendWelcome(chatId: number | string, name: string = 'မိတ်ဆွေ') {
