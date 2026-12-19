@@ -41,15 +41,17 @@ async function pollinationsOnce(fullPrompt: string): Promise<StickerImageResult>
 
 function generateViaPollinations(fullPrompt: string): Promise<StickerImageResult> {
   const run = async (): Promise<StickerImageResult> => {
-    try {
-      return await pollinationsOnce(fullPrompt);
-    } catch (err: any) {
-      if (err?.retryAfterSec) {
-        await sleep(err.retryAfterSec * 1000 + 1000);
-        return pollinationsOnce(fullPrompt);
+    let lastErr: any;
+    for (let attempt = 0; attempt < 4; attempt++) {
+      try {
+        return await pollinationsOnce(fullPrompt);
+      } catch (err: any) {
+        lastErr = err;
+        const waitSec = err?.retryAfterSec || 10;
+        if (attempt < 3) await sleep(waitSec * 1000 + 1000);
       }
-      throw err;
     }
+    throw lastErr;
   };
   const result = pollinationsQueue.then(run, run);
   pollinationsQueue = result.catch(() => undefined);
@@ -118,5 +120,6 @@ export async function generateStickerImage(opts: {
   } catch (fbErr: any) {
     console.warn('Pollinations fallback failed:', String(fbErr?.message || fbErr).slice(0, 200));
   }
-  throw new StickerGenError(`AI ပုံ ထုတ်လို့ မရပါ။ ခဏစောင့်ပြီး ပြန်စမ်းပါ။ (Gemini: ${lastError}; free fallback also failed.)`, 502);
+  console.warn('Sticker generation failed:', lastError);
+  throw new StickerGenError('AI ပုံ ထုတ်လို့ မရသေးပါ။ ခဏစောင့်ပြီး ပြန်စမ်းကြည့်ပါ 🙏', 502);
 }

@@ -193,7 +193,8 @@ async function sendGeneratedSticker(chatId: number | string, prompt: string, cap
     }
     await sendTelegramMessage(chatId, `✅ ပြီးပါပြီ! ဒီနေ့ ကျန် ${10 - (used + 1)} ခု။ နောက်တစ်ခု လိုချင်ရင် prompt ရိုက်ပို့ပါ။`, { reply_markup: MAIN_KEYBOARD });
   } catch (err: any) {
-    await sendTelegramMessage(chatId, `❌ ${String(err?.message || 'AI ပုံ ထုတ်လို့ မရပါ။ ပြန်စမ်းကြည့်ပါ။').slice(0, 500)}`, { reply_markup: MAIN_KEYBOARD });
+    console.warn('Bot sticker generation failed:', String(err?.message || err).slice(0, 300));
+    await sendTelegramMessage(chatId, '❌ AI ပုံ ထုတ်လို့ မရသေးပါ။ ခဏစောင့်ပြီး ပြန်စမ်းကြည့်ပါ 🙏', { reply_markup: MAIN_KEYBOARD });
   }
 }
 

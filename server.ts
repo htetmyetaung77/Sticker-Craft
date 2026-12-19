@@ -383,7 +383,7 @@ async function startServer() {
     } catch (error: any) {
       const status = error instanceof StickerGenError ? error.status : 500;
       console.error('Error generating sticker image:', error?.message || error);
-      return res.status(status).json({ success: false, error: error?.message || 'AI ပုံ ထုတ်လို့ မရပါ။' });
+      return res.status(status).json({ success: false, error: error instanceof StickerGenError ? error.message : 'AI ပုံ ထုတ်လို့ မရသေးပါ။ ခဏစောင့်ပြီး ပြန်စမ်းကြည့်ပါ 🙏' });
     }
   });
 
