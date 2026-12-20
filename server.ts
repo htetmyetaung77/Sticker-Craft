@@ -355,7 +355,7 @@ async function createApp() {
       `🕐 ${timeYangon} (Asia/Yangon)`,
       '',
       `⚠️ Please verify the transfer in ${payMethod.name} before activating VIP.`,
-      `🛠️ Admin Panel: ${(process.env.APP_URL || 'https://stickercraft-gif-studio.onrender.com').replace(/\/$/, '')}/admin`,
+      `🛠️ Admin Panel: ${(process.env.APP_URL || 'https://sticker-craft-amber.vercel.app').replace(/\/$/, '')}/admin`,
     ].join('\n').slice(0, 1024);
 
     // Telegram notification is best-effort now that the request is stored.

@@ -16,7 +16,7 @@ import { generateStickerImage } from './stickerImage';
 
 const TELEGRAM_BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN || '';
 const TG_API = `https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}`;
-const APP_URL = process.env.APP_URL || 'https://stickercraft-gif-studio.onrender.com';
+const APP_URL = process.env.APP_URL || 'https://sticker-craft-amber.vercel.app';
 
 // Whole-app maintenance override (e.g. host migration): forced ON only by
 // MAINTENANCE_MODE=on/true/1/yes. Unset/off = normal behavior. Admins

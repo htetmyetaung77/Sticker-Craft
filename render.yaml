@@ -13,7 +13,7 @@ services:
       - key: PORT
         value: 10000
       - key: APP_URL
-        value: https://stickercraft-gif-studio.onrender.com
+        value: https://sticker-craft-amber.vercel.app
       - key: GEMINI_API_KEY
         sync: false
       - key: TELEGRAM_BOT_TOKEN

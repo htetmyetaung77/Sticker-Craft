@@ -123,7 +123,7 @@ export const TelegramBotChat: React.FC<TelegramBotChatProps> = ({
             text: `🎁 <b>သူငယ်ချင်းတွေကို မျှဝေပါ</b>
 
 StickerCraft link:
-<code>https://stickercraft-gif-studio.onrender.com</code>
+<code>https://sticker-craft-amber.vercel.app</code>
 
 AI Sticker နဲ့ GIF တွေ အတူတူ ထုတ်ကြရအောင်!`,
             timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),

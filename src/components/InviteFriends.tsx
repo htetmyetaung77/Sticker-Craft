@@ -11,7 +11,7 @@ interface InviteFriendsProps {
 
 export const InviteFriends: React.FC<InviteFriendsProps> = ({ lang, onNavigateToStickers }) => {
   const [copied, setCopied] = useState(false);
-  const appUrl = 'https://stickercraft-gif-studio.onrender.com';
+  const appUrl = 'https://sticker-craft-amber.vercel.app';
   const botUrl = 'https://t.me/sticker_craftt_bot';
   const shareText = lang === 'my'
     ? 'StickerCraft မှာ AI Telegram Sticker နဲ့ GIF တွေ အခမဲ့ ထုတ်လို့ရတယ် 🎨'
