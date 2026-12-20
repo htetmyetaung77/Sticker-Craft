@@ -16,6 +16,15 @@ export default function App() {
   const [lang, setLang] = useState<Language>('my'); // Default to Myanmar as requested
   const [activeTab, setActiveTab] = useState<'stickers' | 'gif' | 'bot-chat' | 'invite'>('stickers');
   const [freeTrialsRemaining, setFreeTrialsRemaining] = useState(1);
+  const [maintenance, setMaintenance] = useState(false);
+
+  // Whole-app maintenance notice (MAINTENANCE_MODE=on on the server).
+  useEffect(() => {
+    fetch('/api/config')
+      .then((r) => r.json())
+      .then((d) => setMaintenance(Boolean(d?.maintenance)))
+      .catch(() => {});
+  }, []);
 
   const t = translations[lang];
 
@@ -39,6 +48,16 @@ export default function App() {
         setLang={setLang}
         freeTrialsLeft={freeTrialsRemaining}
       />
+
+      {maintenance && (
+        <div className="mx-auto w-full max-w-7xl px-4 pt-4">
+          <div className="rounded-xl border border-amber-400/40 bg-amber-400/10 px-4 py-3 text-sm text-amber-200">
+            🛠 <b>Sticker Craft ကို ပြင်ဆင်နေပါသည် (Maintenance)</b>
+            <br />
+            ခဏစောင့်ပြီး ပြန်လာခဲ့ပါ။ ပြင်ဆင်နေစဉ်အတွင်း Sticker/GIF ထုတ်ခြင်းနှင့် VIP ဝယ်ယူခြင်း ခဏ ရပ်ထားပါသည်၊ ငွေဖြတ်ခြင်း မရှိပါ။
+          </div>
+        </div>
+      )}
 
       {/* Main Content Area */}
       <main className="flex-1 pb-24 md:pb-16">

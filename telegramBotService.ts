@@ -18,6 +18,18 @@ const TELEGRAM_BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN || '';
 const TG_API = `https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}`;
 const APP_URL = process.env.APP_URL || 'https://stickercraft-gif-studio.onrender.com';
 
+// Whole-app maintenance override (e.g. host migration): forced ON only by
+// MAINTENANCE_MODE=on/true/1/yes. Unset/off = normal behavior. Admins
+// (ADMIN_TELEGRAM_IDS / ADMIN_TELEGRAM_ID env, default owner id already
+// used for VIP notifications) bypass so the owner can test.
+export const MAINTENANCE_MODE = ['on', 'true', '1', 'yes'].includes(
+  String(process.env.MAINTENANCE_MODE || '').trim().toLowerCase());
+export const MAINTENANCE_MESSAGE = '🛠 Sticker Craft ကို ပြင်ဆင်နေပါသည် (Maintenance)။ ခဏစောင့်ပြီး ပြန်လာခဲ့ပါ။ ငွေဖြတ်ခြင်း မရှိပါ။ (Sticker Craft is under maintenance. Please come back shortly. Nothing was charged.)';
+const ADMIN_TELEGRAM_IDS = new Set(
+  (process.env.ADMIN_TELEGRAM_IDS || process.env.ADMIN_TELEGRAM_ID || '8927464164')
+    .split(',').map((s) => s.trim()).filter(Boolean));
+export const isMaintenanceAdmin = (id: unknown) => ADMIN_TELEGRAM_IDS.has(String(id));
+
 interface SendMessageOptions {
   reply_markup?: any;
   parse_mode?: 'HTML' | 'MarkdownV2' | 'Markdown';
@@ -155,12 +167,13 @@ const STICKER_KEYBOARD = {
 let isPolling = false;
 let lastUpdateId = 0;
 
-export const botStatus: any = { polling: false, setup: null, lastPollError: null, lastUpdateAt: null };
+export const botStatus: any = { polling: false, mode: 'polling', webhook: null, setup: null, lastPollError: null, lastUpdateAt: null };
 
-async function setupBotProfile() {
+async function setupBotProfile(clearWebhook = true) {
   // Polling and webhook are mutually exclusive: a stale webhook makes
-  // getUpdates fail with 409 and /start gets no reply. Clear it first.
-  const wh = await tgCall('deleteWebhook', { drop_pending_updates: false });
+  // getUpdates fail with 409 and /start gets no reply. Clear it first
+  // (polling mode only; webhook mode registers its own webhook instead).
+  const wh = clearWebhook ? await tgCall('deleteWebhook', { drop_pending_updates: false }) : { ok: true };
   const desc = await tgCall('setMyDescription', { description: BOT_DESCRIPTION });
   const short = await tgCall('setMyShortDescription', { short_description: BOT_SHORT_DESCRIPTION });
   const cmds = await tgCall('setMyCommands', {
@@ -182,6 +195,36 @@ async function setupBotProfile() {
     menuButton: !!menu?.ok,
   };
   console.log('Telegram bot setup:', JSON.stringify(botStatus.setup));
+}
+
+
+let webhookSetupStarted = false;
+// Serverless (Vercel) mode: Telegram pushes updates to
+// POST /api/telegram/webhook instead of long polling. Registering the
+// webhook is idempotent, so firing it once per cold start is safe.
+export function setupTelegramWebhook() {
+  botStatus.mode = 'webhook';
+  botStatus.polling = false;
+  if (!TELEGRAM_BOT_TOKEN) { console.log('Telegram bot disabled: TELEGRAM_BOT_TOKEN not set.'); return; }
+  if (webhookSetupStarted) return;
+  webhookSetupStarted = true;
+  const appUrl = (process.env.APP_URL || '').replace(/\/$/, '');
+  if (!appUrl) {
+    botStatus.webhook = { registered: false, error: 'APP_URL not set; webhook not registered' };
+    console.error('APP_URL not set; Telegram webhook NOT registered. Set APP_URL to the public deployment URL.');
+    return;
+  }
+  const secret = process.env.TELEGRAM_WEBHOOK_SECRET || '';
+  void (async () => {
+    const res = await tgCall('setWebhook', {
+      url: `${appUrl}/api/telegram/webhook`,
+      ...(secret ? { secret_token: secret } : {}),
+      drop_pending_updates: false,
+    });
+    botStatus.webhook = { registered: !!res?.ok, url: `${appUrl}/api/telegram/webhook`, error: res?.ok ? null : (res?.description || 'setWebhook failed') };
+    console.log('Telegram webhook setup:', JSON.stringify(botStatus.webhook));
+    await setupBotProfile(false).catch((e) => console.error('Bot setup error:', String(e?.message || e).slice(0, 200)));
+  })().catch((e) => console.error('Telegram webhook setup error:', String(e?.message || e).slice(0, 200)));
 }
 
 export function startTelegramBotService() {
@@ -211,7 +254,10 @@ export function startTelegramBotService() {
               const chatId = update.message?.chat?.id || update.callback_query?.message?.chat?.id;
               const txt = String(update.message?.text || '');
               if (chatId && txt.startsWith('/start')) {
-                await sendTelegramMessage(chatId, '✨ <b>Sticker Craft</b> မှ ကြိုဆိုပါသည်။ AI sticker ထုတ်ရန် prompt ရိုက်ပို့ပါ။', { reply_markup: MAIN_KEYBOARD }).catch(() => {});
+                const fallback = MAINTENANCE_MODE && !isMaintenanceAdmin(update.message?.from?.id)
+                  ? MAINTENANCE_MESSAGE
+                  : '✨ <b>Sticker Craft</b> မှ ကြိုဆိုပါသည်။ AI sticker ထုတ်ရန် prompt ရိုက်ပို့ပါ။';
+                await sendTelegramMessage(chatId, fallback, { reply_markup: MAIN_KEYBOARD }).catch(() => {});
               }
             }
           }
@@ -269,7 +315,19 @@ async function sendGeneratedSticker(chatId: number | string, prompt: string, cap
   }
 }
 
-async function handleTelegramUpdate(update: any) {
+export async function handleTelegramUpdate(update: any) {
+  botStatus.lastUpdateAt = Date.now();
+  // Maintenance: non-admins get the maintenance reply instead of any
+  // generation/menu/payment flow. Admin sender proceeds normally.
+  if (MAINTENANCE_MODE) {
+    const senderId = update.callback_query?.from?.id ?? update.message?.from?.id;
+    const chatId = update.callback_query?.message?.chat?.id ?? update.message?.chat?.id;
+    if (chatId && !isMaintenanceAdmin(senderId)) {
+      if (update.callback_query) await answerCallbackQuery(update.callback_query.id).catch(() => {});
+      await sendTelegramMessage(chatId, MAINTENANCE_MESSAGE);
+      return;
+    }
+  }
   // 1. Handle Inline Button Clicks (Callback Queries)
   if (update.callback_query) {
     const cb = update.callback_query;

@@ -4,7 +4,7 @@ import dotenv from 'dotenv';
 import path from 'path';
 import crypto from 'crypto';
 import { fileURLToPath } from 'url';
-import { startTelegramBotService, botStatus } from './telegramBotService';
+import { startTelegramBotService, setupTelegramWebhook, handleTelegramUpdate, botStatus, MAINTENANCE_MODE, MAINTENANCE_MESSAGE } from './telegramBotService';
 import { generateStickerImage, StickerGenError } from './stickerImage';
 import {
   createVipRequest,
@@ -21,7 +21,7 @@ import {
 dotenv.config();
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const isProd = process.env.NODE_ENV === 'production';
+const isProd = process.env.NODE_ENV === 'production' || !!process.env.VERCEL;
 const PORT = process.env.PORT || 3000;
 
 // Initialize GoogleGenAI server-side with required User-Agent
@@ -45,7 +45,9 @@ function escapeHtml(value: string): string {
   return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
 
-async function startServer() {
+const isVercel = !!process.env.VERCEL;
+
+async function createApp() {
   const app = express();
   app.set('trust proxy', 1);
   app.use(express.json({ limit: '25mb' }));
@@ -64,6 +66,8 @@ async function startServer() {
     if (hasDatabase() && !dbStatus().connected) await getStats().catch(() => null);
     res.json({
       status: 'ok',
+      maintenance: MAINTENANCE_MODE,
+      maintenanceMessage: MAINTENANCE_MESSAGE,
       hasApiKey: !!apiKey,
       hasBotToken: !!TELEGRAM_BOT_TOKEN,
       hasDatabase: hasDatabase(),
@@ -72,6 +76,28 @@ async function startServer() {
       bot: botStatus,
       timestamp: Date.now(),
     });
+  });
+
+
+  // Public config/status for the frontend maintenance notice.
+  app.get('/api/config', (_req: Request, res: Response) => {
+    res.json({ success: true, maintenance: MAINTENANCE_MODE, maintenanceMessage: MAINTENANCE_MESSAGE });
+  });
+
+  // Telegram webhook (serverless mode; polling is used on Render/local).
+  // Await handling before responding: on Vercel the function may freeze
+  // once the response is sent, which would drop sticker generation.
+  app.post('/api/telegram/webhook', async (req: Request, res: Response) => {
+    const secret = process.env.TELEGRAM_WEBHOOK_SECRET || '';
+    if (secret && req.headers['x-telegram-bot-api-secret-token'] !== secret) {
+      return res.status(401).json({ ok: false });
+    }
+    try {
+      await handleTelegramUpdate(req.body || {});
+    } catch (err: any) {
+      console.error('handleTelegramUpdate error:', String(err?.message || err).slice(0, 300));
+    }
+    return res.json({ ok: true });
   });
 
   // ---------- Admin Panel auth ----------
@@ -112,6 +138,16 @@ async function startServer() {
       if (k === SESSION_COOKIE) return decodeURIComponent(rest.join('='));
     }
     return undefined;
+  }
+
+  // Maintenance gate: non-admin generation/VIP-payment calls get a
+  // friendly 503 before any work/charge. A valid admin-panel session
+  // bypasses so the owner can test; health/config/admin routes stay up.
+  function maintenanceBlock(req: Request, res: Response): boolean {
+    if (!MAINTENANCE_MODE) return false;
+    if (verifySession(sessionFromRequest(req))) return false;
+    res.status(503).json({ success: false, error: MAINTENANCE_MESSAGE, code: 'MAINTENANCE', maintenance: true });
+    return true;
   }
 
   function requireAdmin(req: Request, res: Response, next: NextFunction) {
@@ -251,6 +287,7 @@ async function startServer() {
   };
   const vipRateLimit = new Map<string, number[]>();
   app.post('/api/vip-request', async (req: Request, res: Response) => {
+    if (maintenanceBlock(req, res)) return;
     const ip = req.ip || req.socket.remoteAddress || 'unknown';
     const now = Date.now();
     const hits = (vipRateLimit.get(ip) || []).filter((t) => now - t < 10 * 60 * 1000);
@@ -318,7 +355,7 @@ async function startServer() {
       `🕐 ${timeYangon} (Asia/Yangon)`,
       '',
       `⚠️ Please verify the transfer in ${payMethod.name} before activating VIP.`,
-      '🛠️ Admin Panel: https://stickercraft-gif-studio.onrender.com/admin',
+      `🛠️ Admin Panel: ${(process.env.APP_URL || 'https://stickercraft-gif-studio.onrender.com').replace(/\/$/, '')}/admin`,
     ].join('\n').slice(0, 1024);
 
     // Telegram notification is best-effort now that the request is stored.
@@ -359,6 +396,7 @@ async function startServer() {
   // Real AI sticker image generation (Gemini image model)
   const genRateLimit = new Map<string, { day: string; count: number }>();
   app.post('/api/generate-sticker', async (req: Request, res: Response) => {
+    if (maintenanceBlock(req, res)) return;
     try {
       const { prompt, style = 'meme-reaction', emotion = 'joy', caption = '' } = req.body || {};
       if (!String(prompt || '').trim()) {
@@ -394,6 +432,7 @@ async function startServer() {
 
   // AI GIF Sequence & Frame Generator
   app.post('/api/generate-gif-sequence', async (req: Request, res: Response) => {
+    if (maintenanceBlock(req, res)) return;
     try {
       const { actionPrompt, effect = 'bounce', fps = 8 } = req.body;
 
@@ -510,14 +549,32 @@ Output JSON with an array of 6 keyframes:
     });
   }
 
-  app.listen(PORT, () => {
-    console.log(`Server running on http://localhost:${PORT} (${isProd ? 'production' : 'development'})`);
-    // Start active Telegram Bot runner for @sticker_craftt_bot
-    startTelegramBotService();
-  });
+  return app;
 }
 
-startServer().catch((err) => {
-  console.error('Fatal server startup error:', err);
-  process.exit(1);
-});
+// Cached app for the Vercel serverless entry (api/index.js).
+let appPromise: Promise<express.Express> | null = null;
+export function getApp(): Promise<express.Express> {
+  if (!appPromise) appPromise = createApp();
+  return appPromise;
+}
+
+if (isVercel) {
+  // Serverless: no listen(), no long polling. Register the Telegram
+  // webhook once per cold start (idempotent) and let api/index.js
+  // serve requests through getApp().
+  setupTelegramWebhook();
+} else {
+  getApp()
+    .then((app) => {
+      app.listen(PORT, () => {
+        console.log(`Server running on http://localhost:${PORT} (${isProd ? 'production' : 'development'})`);
+        // Start active Telegram Bot runner for @sticker_craftt_bot
+        startTelegramBotService();
+      });
+    })
+    .catch((err) => {
+      console.error('Fatal server startup error:', err);
+      process.exit(1);
+    });
+}
