@@ -25,6 +25,7 @@ import confetti from 'canvas-confetti';
 import { StickerItem, StickerStyle, StickerEmotion, StickerCategory, Language } from '../types';
 import { translations } from '../utils/translations';
 import { VipPayment, KBZPAY_NUMBER } from './VipPayment';
+import { showRewardedAd, telegramInitData, miniAdsAfterGeneration } from '../ads/miniads';
 import { 
   STYLES_LIST,
   STYLE_CATEGORIES,
@@ -63,6 +64,8 @@ export const StickerMaker: React.FC<StickerMakerProps> = ({ lang, onAddToPack })
   const [genError, setGenError] = useState<string | null>(null);
   const [remainingToday, setRemainingToday] = useState<number | null>(null);
   const [aiProvider, setAiProvider] = useState<string | null>(null);
+  const [adBusy, setAdBusy] = useState(false);
+  const [adMsg, setAdMsg] = useState<string | null>(null);
   const [vipModalSticker, setVipModalSticker] = useState<StickerItem | null>(null);
   const [unlockedVipIds, setUnlockedVipIds] = useState<string[]>([]);
   
@@ -202,6 +205,7 @@ export const StickerMaker: React.FC<StickerMakerProps> = ({ lang, onAddToPack })
           style: selectedStyle,
           emotion: selectedEmotion,
           caption: captionPosition !== 'none' ? caption : '',
+          initData: telegramInitData(),
         }),
       });
       const json = await response.json().catch(() => ({}));
@@ -212,11 +216,43 @@ export const StickerMaker: React.FC<StickerMakerProps> = ({ lang, onAddToPack })
       setAiImageUrl(json.data.imageUrl);
       if (typeof json.data.remainingToday === 'number') setRemainingToday(json.data.remainingToday);
       if (json.data.provider) setAiProvider(json.data.provider);
+      miniAdsAfterGeneration();
       confetti({ particleCount: 25, spread: 45, origin: { y: 0.6 }, colors: ['#6366f1', '#a855f7', '#ec4899'] });
     } catch (err: any) {
       setGenError(err?.message || 'AI ပုံ ထုတ်လို့ မရပါ။');
     } finally {
       setIsGenerating(false);
+    }
+  };
+
+  const handleWatchAd = async () => {
+    if (adBusy) return;
+    setAdBusy(true);
+    setAdMsg(null);
+    try {
+      const r = await showRewardedAd();
+      if (!r.done) throw { state: r.state || 'error' };
+      const res = await fetch('/api/ad-reward', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ initData: telegramInitData() }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || !json.success) {
+        setAdMsg(json.error || (lang === 'my' ? 'Reward ယူလို့ မရသေးပါ။ ခဏစောင့်ပြီး ပြန်စမ်းပါ။' : 'Reward could not be claimed yet. Please try again later.'));
+      } else {
+        setAdMsg(lang === 'my' ? `🎉 အပို Generation +1 ရပြီ။ ဒီနေ့ အပို ${json.bonusToday}/5` : `🎉 +1 extra generation earned. Bonus today: ${json.bonusToday}/5`);
+        if (typeof json.remainingToday === 'number') setRemainingToday(json.remainingToday);
+      }
+    } catch (err: any) {
+      const state = err?.state;
+      setAdMsg(state === 'no_fill'
+        ? (lang === 'my' ? 'အခု ကြော်ငြာ မရှိသေးပါ။ နောက်မှ ပြန်စမ်းပါ။' : 'No ad right now, try again later.')
+        : state === 'busy'
+          ? (lang === 'my' ? 'ကြော်ငြာ ပေါ်နေတုန်းပါ။ ခဏစောင့်ပါ။' : 'An ad is already showing. Please wait.')
+          : (lang === 'my' ? 'ကြော်ငြာ ပြလို့ မရသေးပါ။ Telegram ထဲက ဖွင့်ပြီး ပြန်စမ်းပါ။' : 'Ad could not be shown. Open inside Telegram and retry.'));
+    } finally {
+      setAdBusy(false);
     }
   };
 
@@ -616,6 +652,15 @@ export const StickerMaker: React.FC<StickerMakerProps> = ({ lang, onAddToPack })
                   ? `AI ပုံအမှန် ထုတ်ပေးပါသည်။ အခမဲ့ တစ်နေ့ ၁၀ ခု${remainingToday !== null ? ` (ဒီနေ့ ကျန် ${remainingToday} ခု)` : ''}။`
                   : `Real AI image generation. Free limit 10/day${remainingToday !== null ? ` (${remainingToday} left today)` : ''}${aiProvider ? ` · via ${aiProvider}` : ''}.`}
               </p>
+              <button
+                type="button"
+                onClick={handleWatchAd}
+                disabled={adBusy}
+                className="mt-3 w-full flex items-center justify-center gap-2 rounded-xl border border-amber-400/40 bg-amber-400/10 py-3 text-sm font-bold text-amber-200 hover:bg-amber-400/20 transition-all active:scale-[0.99] disabled:opacity-60"
+              >
+                <span>{adBusy ? (lang === 'my' ? 'ကြော်ငြာ ဖွင့်နေသည်…' : 'Opening ad…') : (lang === 'my' ? '📺 ကြော်ငြာကြည့်ပြီး အပို Generation ယူပါ (+1)' : '📺 Watch ad for +1 extra generation')}</span>
+              </button>
+              {adMsg && <p className="mt-2 text-[11px] text-amber-200/90">{adMsg}</p>}
             </div>
           </div>
         </div>

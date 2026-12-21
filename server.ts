@@ -81,7 +81,7 @@ async function createApp() {
 
   // Public config/status for the frontend maintenance notice.
   app.get('/api/config', (_req: Request, res: Response) => {
-    res.json({ success: true, maintenance: MAINTENANCE_MODE, maintenanceMessage: MAINTENANCE_MESSAGE });
+    res.json({ success: true, maintenance: MAINTENANCE_MODE, maintenanceMessage: MAINTENANCE_MESSAGE, miniAds: { blockId: 'mb-7734b6161f', rewardGenerations: 1, dailyCap: 5 } });
   });
 
   // Telegram webhook (serverless mode; polling is used on Render/local).
@@ -393,6 +393,84 @@ async function createApp() {
     });
   });
 
+
+  // ---------- Mini Empire MiniAds rewards ----------
+  // Block mb-7734b6161f opens from @sticker_gif_factory_bot, whose token this
+  // server does not hold (TELEGRAM_BOT_TOKEN is @sticker_craftt_bot), so
+  // initData cannot be HMAC-verified here; the MiniAds SDK verifies the user
+  // via botId. Best-effort in-memory caps (DB disconnected, resets on
+  // redeploy/cold start): +1 generation per rewarded ad, max 5/day/user,
+  // 60s cooldown on client claims, signed callback once per (user, ts).
+  const MINIADS_BLOCK_ID = 'mb-7734b6161f';
+  const AD_BONUS_CAP = 5;
+  const adBonus = new Map<string, { day: string; bonus: number; lastClaim: number; seenTs: Set<string> }>();
+  const yangonDay = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Yangon' });
+  function adEntry(userId: string) {
+    const day = yangonDay();
+    let e = adBonus.get(userId);
+    if (!e || e.day !== day) {
+      e = { day, bonus: 0, lastClaim: 0, seenTs: new Set() };
+      adBonus.set(userId, e);
+    }
+    return e;
+  }
+  function userIdFromInitData(initData: unknown): string | null {
+    try {
+      const params = new URLSearchParams(String(initData || ''));
+      const user = JSON.parse(params.get('user') || 'null');
+      const id = user?.id;
+      return id ? String(id) : null;
+    } catch {
+      return null;
+    }
+  }
+  function grantAdBonus(userId: string): { granted: boolean; bonusToday: number } {
+    const e = adEntry(userId);
+    if (e.bonus >= AD_BONUS_CAP) return { granted: false, bonusToday: e.bonus };
+    e.bonus += 1;
+    return { granted: true, bonusToday: e.bonus };
+  }
+
+  app.post('/api/ad-reward', (req: Request, res: Response) => {
+    if (maintenanceBlock(req, res)) return;
+    const userId = userIdFromInitData(req.body?.initData);
+    if (!userId) {
+      return res.status(401).json({ success: false, error: 'Telegram ထဲက ဖွင့်မှ Reward ရပါမည်။ (Open inside Telegram to claim.)' });
+    }
+    const e = adEntry(userId);
+    const now = Date.now();
+    if (now - e.lastClaim < 60_000) {
+      return res.status(429).json({ success: false, error: 'ခဏစောင့်ပြီး ပြန်စမ်းပါ။ (Please wait a minute.)', bonusToday: e.bonus });
+    }
+    const r = grantAdBonus(userId);
+    if (!r.granted) {
+      return res.status(429).json({ success: false, error: 'ဒီနေ့ အပို Generation ၅ ခု ပြည့်သွားပါပြီ။ (Daily ad bonus cap reached.)', bonusToday: r.bonusToday });
+    }
+    e.lastClaim = now;
+    return res.json({ success: true, bonusToday: r.bonusToday, dailyCap: AD_BONUS_CAP });
+  });
+
+  // Signed Mini Ads reward callback (panel reward URL).
+  app.get('/mads-reward', (req: Request, res: Response) => {
+    const secret = process.env.MADS_SECRET || '';
+    if (!secret) return res.status(503).json({ success: false, error: 'Reward callback not configured.' });
+    const user = String(req.query.user || '');
+    const block = String(req.query.block || '');
+    const ts = String(req.query.ts || '');
+    const sig = String(req.query.sig || '');
+    const want = crypto.createHmac('sha256', secret).update(`${block}:${user}:${ts}`).digest('hex');
+    const fresh = Math.abs(Date.now() / 1000 - Number(ts)) < 600;
+    const same = sig.length === want.length && crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(want));
+    if (!user || block !== MINIADS_BLOCK_ID || !fresh || !same) {
+      return res.status(403).json({ success: false, error: 'Invalid reward signature.' });
+    }
+    const e = adEntry(user);
+    if (e.seenTs.has(ts)) return res.json({ success: true, duplicate: true, bonusToday: e.bonus });
+    e.seenTs.add(ts);
+    const r = grantAdBonus(user);
+    return res.json({ success: true, granted: r.granted, bonusToday: r.bonusToday });
+  });
+
   // Real AI sticker image generation (Gemini image model)
   const genRateLimit = new Map<string, { day: string; count: number }>();
   app.post('/api/generate-sticker', async (req: Request, res: Response) => {
@@ -403,10 +481,12 @@ async function createApp() {
         return res.status(400).json({ success: false, error: 'Prompt is required. / Prompt ဖြည့်ပါ။' });
       }
       const ip = req.ip || req.socket.remoteAddress || 'unknown';
-      const day = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Yangon' });
+      const day = yangonDay();
       const entry = genRateLimit.get(ip);
       const used = entry && entry.day === day ? entry.count : 0;
-      if (used >= 10) {
+      const adUserId = userIdFromInitData(req.body?.initData);
+      const dailyLimit = 10 + (adUserId ? adEntry(adUserId).bonus : 0);
+      if (used >= dailyLimit) {
         return res.status(429).json({ success: false, error: 'ဒီနေ့အတွက် အခမဲ့ AI sticker ၁၀ ခု ပြည့်သွားပါပြီ။ မနက်ဖြန် ပြန်စမ်းပါ။ (Daily free limit of 10 AI stickers reached.)' });
       }
       const img = await generateStickerImage({ prompt: String(prompt), style: String(style), emotion: String(emotion), caption: String(caption) });
@@ -420,7 +500,7 @@ async function createApp() {
           sizeBytes: img.buffer.length,
           model: img.model,
           provider: img.provider,
-          remainingToday: 10 - (used + 1),
+          remainingToday: dailyLimit - (used + 1),
         },
       });
     } catch (error: any) {

@@ -16,6 +16,10 @@
       "destination": "/api/index.js"
     },
     {
+      "source": "/mads-reward",
+      "destination": "/api/index.js"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }
