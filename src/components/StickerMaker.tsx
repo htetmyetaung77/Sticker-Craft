@@ -241,7 +241,7 @@ export const StickerMaker: React.FC<StickerMakerProps> = ({ lang, onAddToPack })
       if (!res.ok || !json.success) {
         setAdMsg(json.error || (lang === 'my' ? 'Reward ယူလို့ မရသေးပါ။ ခဏစောင့်ပြီး ပြန်စမ်းပါ။' : 'Reward could not be claimed yet. Please try again later.'));
       } else {
-        setAdMsg(lang === 'my' ? `🎉 အပို Generation +1 ရပြီ။ ဒီနေ့ အပို ${json.bonusToday}/5` : `🎉 +1 extra generation earned. Bonus today: ${json.bonusToday}/5`);
+        setAdMsg(lang === 'my' ? `🎉 အပို Generation +2 ရပြီ။ ဒီနေ့ အပို ${json.bonusToday}/${json.dailyCap ?? 10}` : `🎉 +2 extra generations earned. Bonus today: ${json.bonusToday}/${json.dailyCap ?? 10}`);
         if (typeof json.remainingToday === 'number') setRemainingToday(json.remainingToday);
       }
     } catch (err: any) {
@@ -658,7 +658,7 @@ export const StickerMaker: React.FC<StickerMakerProps> = ({ lang, onAddToPack })
                 disabled={adBusy}
                 className="mt-3 w-full flex items-center justify-center gap-2 rounded-xl border border-amber-400/40 bg-amber-400/10 py-3 text-sm font-bold text-amber-200 hover:bg-amber-400/20 transition-all active:scale-[0.99] disabled:opacity-60"
               >
-                <span>{adBusy ? (lang === 'my' ? 'ကြော်ငြာ ဖွင့်နေသည်…' : 'Opening ad…') : (lang === 'my' ? '📺 ကြော်ငြာကြည့်ပြီး အပို Generation ယူပါ (+1)' : '📺 Watch ad for +1 extra generation')}</span>
+                <span>{adBusy ? (lang === 'my' ? 'ကြော်ငြာ ဖွင့်နေသည်…' : 'Opening ad…') : (lang === 'my' ? '📺 ကြော်ငြာကြည့်ပြီး အပို Generation ယူပါ (+2)' : '📺 Watch ad for +2 extra generations')}</span>
               </button>
               {adMsg && <p className="mt-2 text-[11px] text-amber-200/90">{adMsg}</p>}
             </div>

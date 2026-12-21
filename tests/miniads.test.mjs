@@ -32,8 +32,13 @@ test('Rewarded button gives reward only on done, friendly states', () => {
   assert.match(maker, /miniAdsAfterGeneration\(\)/);
 });
 
-test('Server reward: cap 5/day, 60s cooldown, auth required', () => {
-  assert.match(server, /AD_BONUS_CAP = 5/);
+test('Server reward: +2 per ad, cap 10/day, 60s cooldown, auth required', () => {
+  assert.match(server, /AD_BONUS_CAP = 10/);
+  assert.match(server, /AD_REWARD_GENERATIONS = 2/);
+  assert.match(server, /rewardGenerations: 2, dailyCap: 10/);
+  assert.match(server, /Math\.min\(AD_BONUS_CAP, e\.bonus \+ AD_REWARD_GENERATIONS\)/);
+  assert.match(maker, /Watch ad for \+2 extra generations/);
+  assert.match(maker, /အပို Generation ယူပါ \(\+2\)/);
   assert.match(server, /60_000/);
   assert.match(server, /app\.post\('\/api\/ad-reward'/);
   assert.match(server, /status\(401\)/);

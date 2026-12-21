@@ -81,7 +81,7 @@ async function createApp() {
 
   // Public config/status for the frontend maintenance notice.
   app.get('/api/config', (_req: Request, res: Response) => {
-    res.json({ success: true, maintenance: MAINTENANCE_MODE, maintenanceMessage: MAINTENANCE_MESSAGE, miniAds: { blockId: 'mb-7734b6161f', rewardGenerations: 1, dailyCap: 5 } });
+    res.json({ success: true, maintenance: MAINTENANCE_MODE, maintenanceMessage: MAINTENANCE_MESSAGE, miniAds: { blockId: 'mb-7734b6161f', rewardGenerations: 2, dailyCap: 10 } });
   });
 
   // Telegram webhook (serverless mode; polling is used on Render/local).
@@ -399,10 +399,11 @@ async function createApp() {
   // server does not hold (TELEGRAM_BOT_TOKEN is @sticker_craftt_bot), so
   // initData cannot be HMAC-verified here; the MiniAds SDK verifies the user
   // via botId. Best-effort in-memory caps (DB disconnected, resets on
-  // redeploy/cold start): +1 generation per rewarded ad, max 5/day/user,
+  // redeploy/cold start): +2 generations per rewarded ad, max 10/day/user,
   // 60s cooldown on client claims, signed callback once per (user, ts).
   const MINIADS_BLOCK_ID = 'mb-7734b6161f';
-  const AD_BONUS_CAP = 5;
+  const AD_BONUS_CAP = 10;
+  const AD_REWARD_GENERATIONS = 2;
   const adBonus = new Map<string, { day: string; bonus: number; lastClaim: number; seenTs: Set<string> }>();
   const yangonDay = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Yangon' });
   function adEntry(userId: string) {
@@ -427,7 +428,7 @@ async function createApp() {
   function grantAdBonus(userId: string): { granted: boolean; bonusToday: number } {
     const e = adEntry(userId);
     if (e.bonus >= AD_BONUS_CAP) return { granted: false, bonusToday: e.bonus };
-    e.bonus += 1;
+    e.bonus = Math.min(AD_BONUS_CAP, e.bonus + AD_REWARD_GENERATIONS);
     return { granted: true, bonusToday: e.bonus };
   }
 
@@ -444,10 +445,10 @@ async function createApp() {
     }
     const r = grantAdBonus(userId);
     if (!r.granted) {
-      return res.status(429).json({ success: false, error: 'ဒီနေ့ အပို Generation ၅ ခု ပြည့်သွားပါပြီ။ (Daily ad bonus cap reached.)', bonusToday: r.bonusToday });
+      return res.status(429).json({ success: false, error: 'ဒီနေ့ အပို Generation ၁၀ ခု ပြည့်သွားပါပြီ။ (Daily ad bonus cap reached.)', bonusToday: r.bonusToday });
     }
     e.lastClaim = now;
-    return res.json({ success: true, bonusToday: r.bonusToday, dailyCap: AD_BONUS_CAP });
+    return res.json({ success: true, bonusToday: r.bonusToday, dailyCap: AD_BONUS_CAP, rewardGenerations: AD_REWARD_GENERATIONS });
   });
 
   // Signed Mini Ads reward callback (panel reward URL).

@@ -77323,7 +77323,7 @@ async function createApp() {
     });
   });
   app.get("/api/config", (_req, res) => {
-    res.json({ success: true, maintenance: MAINTENANCE_MODE, maintenanceMessage: MAINTENANCE_MESSAGE, miniAds: { blockId: "mb-7734b6161f", rewardGenerations: 1, dailyCap: 5 } });
+    res.json({ success: true, maintenance: MAINTENANCE_MODE, maintenanceMessage: MAINTENANCE_MESSAGE, miniAds: { blockId: "mb-7734b6161f", rewardGenerations: 2, dailyCap: 10 } });
   });
   app.post("/api/telegram/webhook", async (req, res) => {
     const secret = process.env.TELEGRAM_WEBHOOK_SECRET || "";
@@ -77601,7 +77601,8 @@ async function createApp() {
     });
   });
   const MINIADS_BLOCK_ID = "mb-7734b6161f";
-  const AD_BONUS_CAP = 5;
+  const AD_BONUS_CAP = 10;
+  const AD_REWARD_GENERATIONS = 2;
   const adBonus = /* @__PURE__ */ new Map();
   const yangonDay = () => (/* @__PURE__ */ new Date()).toLocaleDateString("en-CA", { timeZone: "Asia/Yangon" });
   function adEntry(userId) {
@@ -77626,7 +77627,7 @@ async function createApp() {
   function grantAdBonus(userId) {
     const e2 = adEntry(userId);
     if (e2.bonus >= AD_BONUS_CAP) return { granted: false, bonusToday: e2.bonus };
-    e2.bonus += 1;
+    e2.bonus = Math.min(AD_BONUS_CAP, e2.bonus + AD_REWARD_GENERATIONS);
     return { granted: true, bonusToday: e2.bonus };
   }
   app.post("/api/ad-reward", (req, res) => {
@@ -77642,10 +77643,10 @@ async function createApp() {
     }
     const r2 = grantAdBonus(userId);
     if (!r2.granted) {
-      return res.status(429).json({ success: false, error: "\u1012\u102E\u1014\u1031\u1037 \u1021\u1015\u102D\u102F Generation \u1045 \u1001\u102F \u1015\u103C\u100A\u1037\u103A\u101E\u103D\u102C\u1038\u1015\u102B\u1015\u103C\u102E\u104B (Daily ad bonus cap reached.)", bonusToday: r2.bonusToday });
+      return res.status(429).json({ success: false, error: "\u1012\u102E\u1014\u1031\u1037 \u1021\u1015\u102D\u102F Generation \u1041\u1040 \u1001\u102F \u1015\u103C\u100A\u1037\u103A\u101E\u103D\u102C\u1038\u1015\u102B\u1015\u103C\u102E\u104B (Daily ad bonus cap reached.)", bonusToday: r2.bonusToday });
     }
     e2.lastClaim = now;
-    return res.json({ success: true, bonusToday: r2.bonusToday, dailyCap: AD_BONUS_CAP });
+    return res.json({ success: true, bonusToday: r2.bonusToday, dailyCap: AD_BONUS_CAP, rewardGenerations: AD_REWARD_GENERATIONS });
   });
   app.get("/mads-reward", (req, res) => {
     const secret = process.env.MADS_SECRET || "";
