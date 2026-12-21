@@ -14,7 +14,18 @@ import { translations } from './utils/translations';
 
 export default function App() {
   const [lang, setLang] = useState<Language>('my'); // Default to Myanmar as requested
-  const [activeTab, setActiveTab] = useState<'stickers' | 'gif' | 'bot-chat' | 'invite'>('stickers');
+  const [activeTab, setActiveTab] = useState<'stickers' | 'gif' | 'bot-chat' | 'invite'>(() => {
+    // Bot buttons deep-link with ?tab=sticker|gif|video|editor|gallery (or #tab).
+    // Honor it on load so "Sticker ဖန်တီးရန်" never lands on the wrong tab.
+    try {
+      const q = new URLSearchParams(window.location.search);
+      const raw = (q.get('tab') || window.location.hash.replace(/^#\/?/, '') || '').toLowerCase();
+      if (['gif', 'video'].includes(raw)) return 'gif';
+      if (['invite', 'gallery', 'share'].includes(raw)) return 'invite';
+      if (['bot-chat', 'chat'].includes(raw)) return 'bot-chat';
+      return 'stickers'; // sticker, stickers, editor, create, default
+    } catch { return 'stickers'; }
+  });
   const [freeTrialsRemaining, setFreeTrialsRemaining] = useState(1);
   const [maintenance, setMaintenance] = useState(false);
 

@@ -24,7 +24,7 @@ test('keyboards use plain unicode emoji text, no premium icons, actions unchange
     'stick_cool', 'stick_love', 'stick_laugh', 'stick_miss', 'stick_fight', 'stick_food', 'cmd_start']) {
     assert.match(bot, new RegExp(`callback_data: '${cb}'`));
   }
-  assert.match(bot, /web_app: \{ url: APP_URL \}/);
+    assert.match(bot, /web_app: \{ url: tabUrl\('sticker'\) \}/);
   assert.match(bot, /https:\/\/t\.me\/MMChannelHubBot/);
   assert.match(bot, /https:\/\/t\.me\/h_premiumstorebot/);
 });

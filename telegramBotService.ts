@@ -16,7 +16,13 @@ import { generateStickerImage } from './stickerImage';
 
 const TELEGRAM_BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN || '';
 const TG_API = `https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}`;
-const APP_URL = process.env.APP_URL || 'https://sticker-craft-amber.vercel.app';
+const RAW_APP_URL = (process.env.APP_URL || '').replace(/\/$/, '');
+// Render was suspended/migrated 2026-12-20: never let a stale APP_URL env
+// send bot buttons back to the old Render app.
+const APP_URL = RAW_APP_URL && !RAW_APP_URL.includes('onrender.com')
+  ? RAW_APP_URL
+  : 'https://sticker-craft-amber.vercel.app';
+export const tabUrl = (tab: string) => `${APP_URL}/?tab=${tab}`;
 
 // Whole-app maintenance override (e.g. host migration): forced ON only by
 // MAINTENANCE_MODE=on/true/1/yes. Unset/off = normal behavior. Admins
@@ -131,8 +137,12 @@ const MAIN_KEYBOARD = {
       { text: '✨ မြန်မာစကားပြော စတစ်ကာ', callback_data: 'cmd_mm_stickers' },
     ],
     [
-      { text: '🌐 Web App ဖွင့်ရန် (Mini App)', web_app: { url: APP_URL } },
-      { text: '🚀 Browser ဖြင့် ဖွင့်ရန်', url: APP_URL },
+      { text: '🎨 Sticker ဖန်တီးရန်', web_app: { url: tabUrl('sticker') } },
+      { text: '🎞️ GIF ဖန်တီးရန်', web_app: { url: tabUrl('gif') } },
+    ],
+    [
+      { text: '🌐 Web App ဖွင့်ရန် (Mini App)', web_app: { url: tabUrl('sticker') } },
+      { text: '🚀 Browser ဖြင့် ဖွင့်ရန်', url: tabUrl('sticker') },
     ],
     [
       { text: '📡 MM Channel Hub', url: 'https://t.me/MMChannelHubBot' },
@@ -185,7 +195,7 @@ async function setupBotProfile(clearWebhook = true) {
     ],
   });
   const menu = await tgCall('setChatMenuButton', {
-    menu_button: { type: 'web_app', text: 'Sticker Craft', web_app: { url: APP_URL } },
+    menu_button: { type: 'web_app', text: 'Sticker Craft', web_app: { url: tabUrl('sticker') } },
   });
   botStatus.setup = {
     deleteWebhook: !!wh?.ok,
