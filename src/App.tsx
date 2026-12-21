@@ -123,9 +123,6 @@ export default function App() {
           <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/30 bg-amber-500/10 px-3.5 py-1.5 text-xs font-bold text-amber-300">
             ✨ Creator by HTET MYET AUNG
           </span>
-          <div className="mt-2">
-            <a href="/admin" className="text-[11px] font-semibold text-slate-500 hover:text-amber-300">🛠️ Admin Panel</a>
-          </div>
         </div>
       </footer>
     </div>
