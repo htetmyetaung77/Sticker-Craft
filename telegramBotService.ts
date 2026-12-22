@@ -24,6 +24,15 @@ const APP_URL = RAW_APP_URL && !RAW_APP_URL.includes('onrender.com')
   : 'https://sticker-craft-amber.vercel.app';
 export const tabUrl = (tab: string) => `${APP_URL}/?tab=${tab}`;
 
+// Second bot @sticker_gif_factory_bot (MiniAds block mb-7734b6161f): its
+// chat menu button still opens the old Render app. A menu button can only
+// be set with that bot's own token (BotFather or Bot API), so this is
+// opt-in via env: when GIF_FACTORY_BOT_TOKEN (or TELEGRAM_BOT_TOKEN_2) is
+// set, startup points its menu button at the Vercel app. Menu button only
+// — never its webhook/description/commands, which belong to that bot.
+const GIF_FACTORY_BOT_TOKEN =
+  process.env.GIF_FACTORY_BOT_TOKEN || process.env.TELEGRAM_BOT_TOKEN_2 || '';
+
 // Whole-app maintenance override (e.g. host migration): forced ON only by
 // MAINTENANCE_MODE=on/true/1/yes. Unset/off = normal behavior. Admins
 // (ADMIN_TELEGRAM_IDS / ADMIN_TELEGRAM_ID env, default owner id already
@@ -197,14 +206,52 @@ async function setupBotProfile(clearWebhook = true) {
   const menu = await tgCall('setChatMenuButton', {
     menu_button: { type: 'web_app', text: 'Sticker Craft', web_app: { url: tabUrl('sticker') } },
   });
+  // Read the menu button back so /api/health proves where it points.
+  const menuNow = await tgCall('getChatMenuButton', {});
   botStatus.setup = {
     deleteWebhook: !!wh?.ok,
     description: !!desc?.ok,
     shortDescription: !!short?.ok,
     commands: !!cmds?.ok,
     menuButton: !!menu?.ok,
+    menuButtonUrl: menuNow?.result?.web_app?.url || null,
   };
   console.log('Telegram bot setup:', JSON.stringify(botStatus.setup));
+  await setupGifFactoryMenuButton().catch((e) =>
+    console.error('Gif factory menu setup error:', String(e?.message || e).slice(0, 200)));
+}
+
+// Point @sticker_gif_factory_bot's menu button at the Vercel app when its
+// token is available via env. Without the token this is a no-op and the
+// button can only be changed in BotFather by the bot owner.
+async function setupGifFactoryMenuButton() {
+  if (!GIF_FACTORY_BOT_TOKEN) {
+    botStatus.secondBotMenu = { configured: false, reason: 'GIF_FACTORY_BOT_TOKEN not set' };
+    return;
+  }
+  const api = `https://api.telegram.org/bot${GIF_FACTORY_BOT_TOKEN}`;
+  const call = async (method: string, body: any) => {
+    const res = await fetch(`${api}/${method}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(30000),
+    });
+    return res.json().catch(() => ({}));
+  };
+  const me: any = await call('getMe', {});
+  const set: any = await call('setChatMenuButton', {
+    menu_button: { type: 'web_app', text: 'Sticker Craft', web_app: { url: tabUrl('sticker') } },
+  });
+  const now: any = await call('getChatMenuButton', {});
+  botStatus.secondBotMenu = {
+    configured: true,
+    username: me?.result?.username || null,
+    menuButton: !!set?.ok,
+    menuButtonUrl: now?.result?.web_app?.url || null,
+    error: set?.ok ? null : (set?.description || 'setChatMenuButton failed'),
+  };
+  console.log('Second bot menu setup:', JSON.stringify(botStatus.secondBotMenu));
 }
 
 
@@ -218,12 +265,10 @@ export function setupTelegramWebhook() {
   if (!TELEGRAM_BOT_TOKEN) { console.log('Telegram bot disabled: TELEGRAM_BOT_TOKEN not set.'); return; }
   if (webhookSetupStarted) return;
   webhookSetupStarted = true;
-  const appUrl = (process.env.APP_URL || '').replace(/\/$/, '');
-  if (!appUrl) {
-    botStatus.webhook = { registered: false, error: 'APP_URL not set; webhook not registered' };
-    console.error('APP_URL not set; Telegram webhook NOT registered. Set APP_URL to the public deployment URL.');
-    return;
-  }
+  // Use the guarded APP_URL, never raw env: a missing/stale (Render)
+  // APP_URL previously skipped webhook registration AND bot profile/menu
+  // setup entirely, leaving the menu button on the old app.
+  const appUrl = APP_URL;
   const secret = process.env.TELEGRAM_WEBHOOK_SECRET || '';
   void (async () => {
     const res = await tgCall('setWebhook', {
