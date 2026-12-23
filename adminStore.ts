@@ -28,6 +28,21 @@ export interface AdminStats {
   dbConfigured: boolean;
 }
 
+// pg warns (and pg v9 changes semantics) when the connection string carries
+// sslmode=prefer/require/verify-ca. TLS is configured explicitly via the
+// `ssl` option at Pool creation, so strip sslmode/uselibpqcompat from the
+// string handed to pg: identical TLS behavior, no warning, and the
+// DATABASE_URL environment value itself is left untouched.
+function pgConnectionString(url: string | undefined): string {
+  let out = String(url ?? '');
+  let prev;
+  do {
+    prev = out;
+    out = out.replace(/([?&])(?:sslmode|uselibpqcompat)=[^&]*&?/gi, (_m, p) => (p === '?' ? '?' : ''));
+  } while (out !== prev);
+  return out.replace(/\?&/, '?').replace(/[?&]$/, '');
+}
+
 const memoryRequests = new Map<string, VipRequest>();
 const memoryCounters = new Map<string, number>();
 let pool: Pool | null = null;
@@ -55,7 +70,7 @@ async function initDb(): Promise<boolean> {
     dbInitPromise = (async () => {
       try {
         pool = new Pool({
-          connectionString: process.env.DATABASE_URL,
+          connectionString: pgConnectionString(process.env.DATABASE_URL),
           ssl: { rejectUnauthorized: false },
           max: 5,
           connectionTimeoutMillis: 20_000,

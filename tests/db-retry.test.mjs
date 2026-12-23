@@ -9,6 +9,11 @@ test('failed DB init retries instead of locking into memory mode', () => {
   assert.match(store, /connectionTimeoutMillis/);
   assert.match(store, /pool\.on\('error'/);
 });
+test('pg connection string strips sslmode so pg emits no SSL-mode warning', () => {
+  assert.match(store, /function pgConnectionString/);
+  assert.match(store, /connectionString: pgConnectionString\(process\.env\.DATABASE_URL\)/);
+  assert.match(store, /ssl: \{ rejectUnauthorized: false \}/);
+});
 test('health reports real DB connection state, not just env presence', () => {
   assert.match(server, /db: dbStatus\(\)/);
   assert.match(store, /export function dbStatus/);

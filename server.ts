@@ -51,6 +51,13 @@ async function createApp() {
   const app = express();
   app.set('trust proxy', 1);
   app.use(express.json({ limit: '25mb' }));
+  // Security headers (Telegram Mini App safe: frame-ancestors allows
+  // web.telegram.org embedding; no X-Frame-Options DENY/SAMEORIGIN).
+  app.use((_req: Request, res: Response, next: NextFunction) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Content-Security-Policy', "frame-ancestors 'self' https://web.telegram.org https://*.telegram.org");
+    next();
+  });
 
   // Page visit counter (home + admin page loads only)
   app.use((req: Request, _res: Response, next: NextFunction) => {
