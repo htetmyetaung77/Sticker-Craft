@@ -17,6 +17,7 @@ test('QA-23: GIF sequence error returns friendly Burmese only, no raw message', 
 test('QA-25: public deploy-configs endpoint removed', () => {
   assert.doesNotMatch(server, /deploy-configs/);
   assert.doesNotMatch(server, /renderConfig/);
+  assert.match(server, /app\.use\('\/api'.*status\(404\)/s);
 });
 
 test('QA-25: no stale Render wording in user-facing/admin config text', () => {

@@ -586,6 +586,12 @@ Output JSON with an array of 6 keyframes:
     return res.status(410).json({ success: false, error: 'Channel Booster feature has been removed.' });
   });
 
+  // Unknown API routes: JSON 404, never SPA HTML, so removed
+  // endpoints do not look alive.
+  app.use('/api', (_req: Request, res: Response) => {
+    return res.status(404).json({ success: false, error: 'Not found.' });
+  });
+
   // Mount Vite or serve static assets
   if (!isProd) {
     const { createServer: createViteServer } = await import('vite');
