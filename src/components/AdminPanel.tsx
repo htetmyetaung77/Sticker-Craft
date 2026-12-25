@@ -157,7 +157,7 @@ export function AdminPanel() {
             {notConfigured && (
               <div className="mb-4 flex gap-2 rounded-2xl border border-amber-400/30 bg-amber-500/10 p-3 text-xs leading-relaxed text-amber-200">
                 <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-                <span>Admin Panel မပြင်ဆင်ရသေးပါ။ Render Environment မှာ <b>ADMIN_PASSWORD</b> ထည့်ပြီးမှ Login ဝင်လို့ရပါမယ်။</span>
+                <span>Admin Panel မပြင်ဆင်ရသေးပါ။ Vercel Environment Variables မှာ <b>ADMIN_PASSWORD</b> ထည့်ပြီးမှ Login ဝင်လို့ရပါမယ်။</span>
               </div>
             )}
             <input

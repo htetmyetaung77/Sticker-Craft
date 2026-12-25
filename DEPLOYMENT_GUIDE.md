@@ -1,10 +1,10 @@
-# 🚀 Deployment Guide / အက်ပ်ကို အင်တာနက်ပေါ် လွှင့်တင်နည်း လမ်းညွှန် (Vercel & Render)
+# 🚀 Deployment Guide / အက်ပ်ကို အင်တာနက်ပေါ် လွှင့်တင်နည်း လမ်းညွှန် (Vercel)
 
-This application (**StickerCraft & GIF Studio**) can be deployed for free on either **Vercel** (recommended for frontend/serverless) or **Render** (as a full-stack Web Service).
+This application (**StickerCraft & GIF Studio**) is deployed on **Vercel** (frontend + serverless API). Production: https://sticker-craft-amber.vercel.app
 
 ---
 
-## ⚡ Option 1: Deploy to Vercel (အကြံပြုချက် - အလွယ်ကူဆုံး)
+## ⚡ Deploy to Vercel
 
 Vercel is the fastest and easiest platform for deploying Vite/React applications.
 
@@ -34,35 +34,6 @@ Vercel is the fastest and easiest platform for deploying Vite/React applications
 
 5. **Deploy**:
    - **Deploy** ခလုတ်ကို နှိပ်လိုက်သည်နှင့် ၁ မိနစ်အတွင်း live URL တစ်ခု ချက်ချင်း ရရှိပါမည်။
-
----
-
-## 🌐 Option 2: Deploy to Render (Web Service)
-
-Render allows you to run both the frontend and full-stack Express server.
-
-### အဆင့်များ (Steps):
-1. **Render သို့ သွားပါ (Go to Render)**:
-   - [render.com](https://render.com) သို့ သွားပြီး Login ဝင်ပါ။
-   - Dashboard မှ **New +** &rarr; **Web Service** ကို ရွေးပါ။
-   - GitHub repository ကို ချိတ်ဆက်ပါ။
-
-2. **Configure Settings**:
-   - **Name**: `stickercraft-studio`
-   - **Region**: Singapore or Frankfurt (နီးစပ်ရာ ရွေးပါ)
-   - **Branch**: `main`
-   - **Runtime**: `Node`
-   - **Build Command**: `npm install && npm run build`
-   - **Start Command**: `npm start`
-   - **Plan**: `Free`
-
-3. **Environment Variables**:
-   - `NODE_ENV`: `production`
-   - `PORT`: `10000`
-   - `GEMINI_API_KEY`: သင်၏ Google Gemini API key
-
-4. **Deploy Web Service**:
-   - **Create Web Service** ကို နှိပ်ပါ။ Render က build လုပ်ပြီး `https://your-app.onrender.com` URL ဖြင့် လွှင့်တင်ပေးပါမည်။
 
 ---
 

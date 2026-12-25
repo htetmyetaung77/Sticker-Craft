@@ -91,7 +91,7 @@ async function createApp() {
     res.json({ success: true, maintenance: MAINTENANCE_MODE, maintenanceMessage: MAINTENANCE_MESSAGE, miniAds: { blockId: 'mb-7734b6161f', rewardGenerations: 2, dailyCap: 10 } });
   });
 
-  // Telegram webhook (serverless mode; polling is used on Render/local).
+  // Telegram webhook (serverless mode on Vercel; polling is used locally).
   // Await handling before responding: on Vercel the function may freeze
   // once the response is sent, which would drop sticker generation.
   app.post('/api/telegram/webhook', async (req: Request, res: Response) => {
@@ -159,7 +159,7 @@ async function createApp() {
 
   function requireAdmin(req: Request, res: Response, next: NextFunction) {
     if (!ADMIN_PASSWORD) {
-      return res.status(503).json({ success: false, error: 'Admin Panel is not configured yet. Set ADMIN_PASSWORD in Render Environment. / Admin Panel မပြင်ဆင်ရသေးပါ။' });
+      return res.status(503).json({ success: false, error: 'Admin Panel is not configured yet. Set ADMIN_PASSWORD in Vercel Environment Variables. / Admin Panel မပြင်ဆင်ရသေးပါ။' });
     }
     if (!verifySession(sessionFromRequest(req))) {
       return res.status(401).json({ success: false, error: 'Unauthorized. Please log in. / Login ဝင်ပါ။' });
@@ -170,7 +170,7 @@ async function createApp() {
   const loginAttempts = new Map<string, number[]>();
   app.post('/api/admin/login', (req: Request, res: Response) => {
     if (!ADMIN_PASSWORD) {
-      return res.status(503).json({ success: false, error: 'Admin Panel is not configured yet. Set ADMIN_PASSWORD in Render Environment. / Admin Panel မပြင်ဆင်ရသေးပါ။ Render Environment မှာ ADMIN_PASSWORD ထည့်ပါ။' });
+      return res.status(503).json({ success: false, error: 'Admin Panel is not configured yet. Set ADMIN_PASSWORD in Vercel Environment Variables. / Admin Panel မပြင်ဆင်ရသေးပါ။ Vercel Environment Variables မှာ ADMIN_PASSWORD ထည့်ပါ။' });
     }
     const ip = req.ip || req.socket.remoteAddress || 'unknown';
     const now = Date.now();
@@ -564,7 +564,7 @@ Output JSON with an array of 6 keyframes:
             }
           }
         } catch (err) {
-          console.warn('Gemini GIF generation notice:', err);
+          console.warn('Gemini GIF generation notice:', String((err as any)?.message || err).replace(/\b\d{6,}:[A-Za-z0-9_-]{20,}\b/g, '[redacted]').slice(0, 300));
         }
       }
 
@@ -574,52 +574,16 @@ Output JSON with an array of 6 keyframes:
         frames: framePlan,
       });
     } catch (error: any) {
-      console.error('Error generating GIF sequence:', error);
-      res.status(500).json({ error: error.message || 'Failed to process GIF frames' });
+      // QA-23: raw provider/internal errors never reach the client.
+      // Detail stays in server logs only, redacted + truncated.
+      console.error('Error generating GIF sequence:', String(error?.message || error).replace(/\b\d{6,}:[A-Za-z0-9_-]{20,}\b/g, '[redacted]').slice(0, 300));
+      res.status(500).json({ success: false, error: 'GIF ထုတ်လို့ မရသေးပါ။ ခဏစောင့်ပြီး ပြန်စမ်းကြည့်ပါ 🙏' });
     }
   });
 
   // Retired fake booster endpoint
   app.post('/api/telegram-boost', (_req: Request, res: Response) => {
     return res.status(410).json({ success: false, error: 'Channel Booster feature has been removed.' });
-  });
-
-  // Deployment configuration guide endpoint
-  app.get('/api/deploy-configs', (_req: Request, res: Response) => {
-    const vercelConfig = {
-      version: 2,
-      name: 'stickercraft-gif-studio',
-      buildCommand: 'npm run build',
-      outputDirectory: 'dist',
-      framework: 'vite',
-      rewrites: [
-        {
-          source: '/(.*)',
-          destination: '/index.html',
-        },
-      ],
-    };
-
-    const renderConfig = `services:
-  - type: web
-    name: stickercraft-gif-studio
-    env: node
-    plan: free
-    buildCommand: npm install && npm run build
-    startCommand: node server.ts
-    envVars:
-      - key: NODE_ENV
-        value: production
-      - key: PORT
-        value: 10000
-      - key: GEMINI_API_KEY
-        sync: false
-`;
-
-    res.json({
-      vercel: vercelConfig,
-      render: renderConfig,
-    });
   });
 
   // Mount Vite or serve static assets

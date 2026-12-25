@@ -65,10 +65,9 @@ export const translations = {
     stickerCustomizer: 'Sticker Studio Customizer',
     
     // Deployment
-    deployModalTitle: 'Deploy Your App (Vercel or Render)',
+    deployModalTitle: 'Deploy Your App (Vercel)',
     deployModalSubtitle: 'Follow these simple steps to deploy your StickerCraft & GIF Studio live for free!',
     vercelTab: 'Deploy to Vercel (Recommended)',
-    renderTab: 'Deploy to Render',
     vercelStep1Title: 'Step 1: Push code to GitHub',
     vercelStep1Desc: 'Create a new GitHub repository and push your project files.',
     vercelStep2Title: 'Step 2: Import into Vercel',
@@ -77,8 +76,6 @@ export const translations = {
     vercelStep3Desc: 'Add GEMINI_API_KEY under Environment Variables if you want server-side AI generation.',
     vercelConfigTitle: 'Vercel Configuration (vercel.json)',
     copyConfigBtn: 'Copy vercel.json',
-    renderConfigTitle: 'Render Configuration (render.yaml)',
-    copyRenderConfigBtn: 'Copy render.yaml',
     copiedConfig: 'Copied to clipboard!',
     buildSuccess: 'Production build verified successfully with no errors!',
     
@@ -192,10 +189,9 @@ export const translations = {
     stickerCustomizer: 'စတစ်ကာ ပြုပြင်မွမ်းမံမှု စနစ်',
     
     // Deployment
-    deployModalTitle: 'Vercel သို့မဟုတ် Render ပေါ်သို့ လွှင့်တင်ခြင်း (Deploy)',
+    deployModalTitle: 'Vercel ပေါ်သို့ လွှင့်တင်ခြင်း (Deploy)',
     deployModalSubtitle: 'သင်၏ StickerCraft & GIF Studio အက်ပ်ကို အခမဲ့ အင်တာနက်ပေါ် လွှင့်တင်ရန် လမ်းညွှန်ချက်များ',
     vercelTab: 'Vercel ဖြင့် လွှင့်တင်ခြင်း (အကြံပြုချက်)',
-    renderTab: 'Render ဖြင့် လွှင့်တင်ခြင်း',
     vercelStep1Title: 'အဆင့် ၁: GitHub သို့ ကုဒ်များ တင်ပါ',
     vercelStep1Desc: 'GitHub တွင် Repository အသစ်တစ်ခု ဖွင့်ပြီး ပရောဂျက်ဖိုင်များကို Push လုပ်ပါ။',
     vercelStep2Title: 'အဆင့် ၂: Vercel တွင် Import လုပ်ပါ',
@@ -204,8 +200,6 @@ export const translations = {
     vercelStep3Desc: 'AI စနစ် အသုံးပြုရန် GEMINI_API_KEY ကို Vercel Environment Variables တွင် ထည့်သွင်းပါ။',
     vercelConfigTitle: 'Vercel ဖွဲ့စည်းပုံ ဖိုင် (vercel.json)',
     copyConfigBtn: 'vercel.json ကူးယူမည်',
-    renderConfigTitle: 'Render ဖွဲ့စည်းပုံ ဖိုင် (render.yaml)',
-    copyRenderConfigBtn: 'render.yaml ကူးယူမည်',
     copiedConfig: 'ကူးယူပြီးပါပြီ!',
     buildSuccess: 'Production Build ချောမွေ့စွာ အောင်မြင်ပြီး အမှားများ (errors) အားလုံး ရှင်းလင်းပြီးပါပြီ!',
     
