@@ -17,7 +17,7 @@ test('MiniAds SDK loads after telegram-web-app.js, not bundled', () => {
 
 test('MiniAds controller uses Sticker block/bot and only inside Telegram', () => {
   assert.match(miniads, /mb-7734b6161f/);
-  assert.match(miniads, /9189981809/);
+  assert.match(miniads, /8926027360/);
   assert.match(miniads, /window\.MiniAds\.init/);
   assert.match(miniads, /telegramInitData\(\)/);
   assert.match(mainTsx, /initMiniAds\(\)/);

@@ -1,11 +1,11 @@
 /**
  * Mini Empire MiniAds integration (Telegram Mini App only).
- * Block mb-7734b6161f opens from @sticker_gif_factory_bot (botId 9189981809).
+ * Block mb-7734b6161f opens from @sticker_gif_factory_bot (botId 8926027360).
  * SDK script is loaded in index.html after telegram-web-app.js; never bundle it.
  * init() also starts panel-configured AUTO ADS — no timers here.
  */
 export const MINIADS_BLOCK_ID = 'mb-7734b6161f';
-export const MINIADS_BOT_ID = '9189981809';
+export const MINIADS_BOT_ID = '8926027360';
 
 interface MiniAdsController {
   show: (opts?: { type?: string }) => Promise<{ done?: boolean; state?: string; test?: boolean }>;
