@@ -4,7 +4,7 @@ import dotenv from 'dotenv';
 import path from 'path';
 import crypto from 'crypto';
 import { fileURLToPath } from 'url';
-import { startTelegramBotService, setupTelegramWebhook, handleTelegramUpdate, botStatus, MAINTENANCE_MODE, MAINTENANCE_MESSAGE } from './telegramBotService';
+import { startTelegramBotService, setupTelegramWebhook, handleTelegramUpdate, MAINTENANCE_MODE, MAINTENANCE_MESSAGE } from './telegramBotService';
 import { generateStickerImage, StickerGenError } from './stickerImage';
 import {
   createVipRequest,
@@ -50,7 +50,26 @@ const isVercel = !!process.env.VERCEL;
 async function createApp() {
   const app = express();
   app.set('trust proxy', 1);
-  app.use(express.json({ limit: '25mb' }));
+  // QA-35: no blanket 25mb body. Small JSON routes (GIF sequence payload is
+  // {actionPrompt,effect,fps}, ad-reward/generate carry prompt+initData) get
+  // 64kb; everything else 8mb, which still fits a max 5MB VIP screenshot
+  // (~6.7MB base64) with headroom.
+  const SMALL_JSON_ROUTES = new Set(['/api/generate-gif-sequence', '/api/generate-sticker', '/api/ad-reward']);
+  const smallJson = express.json({ limit: '64kb' });
+  const standardJson = express.json({ limit: '8mb' });
+  app.use((req: Request, res: Response, next: NextFunction) => {
+    (SMALL_JSON_ROUTES.has(req.path) ? smallJson : standardJson)(req, res, next);
+  });
+  // Body-parser errors (incl. 413 too-large) as JSON, never Express HTML.
+  app.use((err: any, _req: Request, res: Response, next: NextFunction) => {
+    if (err && (err.type === 'entity.too.large' || err.status === 413)) {
+      return res.status(413).json({ success: false, error: 'ပို့လိုက်တဲ့ Data ကြီးလွန်းပါသည်။ (Request too large.)' });
+    }
+    if (err && err.type === 'entity.parse.failed') {
+      return res.status(400).json({ success: false, error: 'Data ပုံစံ မမှန်ပါ။ (Invalid request data.)' });
+    }
+    return next(err);
+  });
   // Security headers (Telegram Mini App safe: frame-ancestors allows
   // web.telegram.org embedding; no X-Frame-Options DENY/SAMEORIGIN).
   app.use((_req: Request, res: Response, next: NextFunction) => {
@@ -71,16 +90,14 @@ async function createApp() {
   app.get('/api/health', async (_req: Request, res: Response) => {
     // Probe the DB for real: env presence alone hid a failed connection.
     if (hasDatabase() && !dbStatus().connected) await getStats().catch(() => null);
+    // QA-35: minimal health only — no config booleans/bot internals.
+    // DB disconnected (known leave-it) is reported honestly as degraded.
+    const dbConnected = dbStatus().connected;
     res.json({
-      status: 'ok',
+      ok: true,
+      status: dbConnected ? 'ok' : 'degraded',
       maintenance: MAINTENANCE_MODE,
-      maintenanceMessage: MAINTENANCE_MESSAGE,
-      hasApiKey: !!apiKey,
-      hasBotToken: !!TELEGRAM_BOT_TOKEN,
-      hasDatabase: hasDatabase(),
-      db: dbStatus(),
-      adminConfigured: !!process.env.ADMIN_PASSWORD,
-      bot: botStatus,
+      db: { connected: dbConnected, degraded: !dbConnected },
       timestamp: Date.now(),
     });
   });
@@ -94,10 +111,22 @@ async function createApp() {
   // Telegram webhook (serverless mode on Vercel; polling is used locally).
   // Await handling before responding: on Vercel the function may freeze
   // once the response is sent, which would drop sticker generation.
+  if (isProd && !process.env.TELEGRAM_WEBHOOK_SECRET) {
+    // QA-35 BLOCKER: TELEGRAM_WEBHOOK_SECRET is not set in Vercel, and the
+    // live webhook is registered without secret_token, so failing closed
+    // here would break the bot. Once the env var is added, setupTelegramWebhook
+    // registers it and the check below fails closed automatically.
+    console.error('SECURITY WARNING: TELEGRAM_WEBHOOK_SECRET not set — webhook secret check is OFF. Set it in Vercel env to enable fail-closed verification.');
+  }
   app.post('/api/telegram/webhook', async (req: Request, res: Response) => {
     const secret = process.env.TELEGRAM_WEBHOOK_SECRET || '';
-    if (secret && req.headers['x-telegram-bot-api-secret-token'] !== secret) {
-      return res.status(401).json({ ok: false });
+    if (secret) {
+      const given = String(req.headers['x-telegram-bot-api-secret-token'] || '');
+      const a = Buffer.from(given);
+      const b = Buffer.from(secret);
+      if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
+        return res.status(401).json({ ok: false });
+      }
     }
     try {
       await handleTelegramUpdate(req.body || {});
@@ -109,6 +138,12 @@ async function createApp() {
 
   // ---------- Admin Panel auth ----------
   const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || '';
+  // QA-35 BLOCKER: SESSION_SECRET is not set in Vercel. Requiring it now
+  // would lock the owner out of the Admin Panel, so the derived fallback
+  // stays until the env var is added; once set, it is used as-is.
+  if (isProd && !process.env.SESSION_SECRET) {
+    console.error('SECURITY WARNING: SESSION_SECRET not set — admin session secret is derived from ADMIN_PASSWORD. Set SESSION_SECRET in Vercel env.');
+  }
   const sessionSecret = process.env.SESSION_SECRET
     || (ADMIN_PASSWORD ? crypto.createHash('sha256').update('stickercraft-admin:' + ADMIN_PASSWORD).digest('hex') : '');
   const SESSION_COOKIE = 'sc_admin_session';
@@ -402,12 +437,15 @@ async function createApp() {
 
 
   // ---------- Mini Empire MiniAds rewards ----------
-  // Block mb-7734b6161f opens from @sticker_gif_factory_bot, whose token this
-  // server does not hold (TELEGRAM_BOT_TOKEN is @sticker_craftt_bot), so
-  // initData cannot be HMAC-verified here; the MiniAds SDK verifies the user
-  // via botId. Best-effort in-memory caps (DB disconnected, resets on
-  // redeploy/cold start): +2 generations per rewarded ad, max 10/day/user,
-  // 60s cooldown on client claims, signed callback once per (user, ts).
+  // Block mb-7734b6161f, botId 8926027360 (@sticker_craftt_bot).
+  // QA-35: initData is HMAC-verified server-side (Telegram WebAppData
+  // scheme) against TELEGRAM_BOT_TOKEN — plus the optional second-bot token
+  // env if ever set — with a 24h auth_date expiry. Unsigned/forged initData
+  // is rejected; the user ID is never trusted unverified.
+  // Best-effort in-memory caps (DB disconnected per owner leave-it, resets
+  // on redeploy/cold start — persistence is blocked by that, not faked):
+  // +2 generations per rewarded ad, max 10/day/user, 60s cooldown on client
+  // claims, signed callback once per (user, ts).
   const MINIADS_BLOCK_ID = 'mb-7734b6161f';
   const AD_BONUS_CAP = 10;
   const AD_REWARD_GENERATIONS = 2;
@@ -422,9 +460,31 @@ async function createApp() {
     }
     return e;
   }
-  function userIdFromInitData(initData: unknown): string | null {
+  function verifiedUserIdFromInitData(initData: unknown): string | null {
     try {
+      const tokens = [
+        TELEGRAM_BOT_TOKEN,
+        process.env.GIF_FACTORY_BOT_TOKEN || '',
+        process.env.TELEGRAM_BOT_TOKEN_2 || '',
+      ].filter(Boolean);
+      if (tokens.length === 0) return null;
       const params = new URLSearchParams(String(initData || ''));
+      const hash = params.get('hash') || '';
+      if (!/^[0-9a-f]{64}$/i.test(hash)) return null;
+      const authDate = Number(params.get('auth_date') || 0);
+      const nowSec = Math.floor(Date.now() / 1000);
+      if (!authDate || nowSec - authDate > 24 * 60 * 60 || authDate - nowSec > 300) return null;
+      const pairs: string[] = [];
+      params.forEach((value, key) => { if (key !== 'hash') pairs.push(`${key}=${value}`); });
+      pairs.sort();
+      const dataCheckString = pairs.join('\n');
+      const given = Buffer.from(hash.toLowerCase(), 'hex');
+      const verified = tokens.some((token) => {
+        const secretKey = crypto.createHmac('sha256', 'WebAppData').update(token).digest();
+        const calc = crypto.createHmac('sha256', secretKey).update(dataCheckString).digest();
+        return given.length === calc.length && crypto.timingSafeEqual(given, calc);
+      });
+      if (!verified) return null;
       const user = JSON.parse(params.get('user') || 'null');
       const id = user?.id;
       return id ? String(id) : null;
@@ -441,7 +501,7 @@ async function createApp() {
 
   app.post('/api/ad-reward', (req: Request, res: Response) => {
     if (maintenanceBlock(req, res)) return;
-    const userId = userIdFromInitData(req.body?.initData);
+    const userId = verifiedUserIdFromInitData(req.body?.initData);
     if (!userId) {
       return res.status(401).json({ success: false, error: 'Telegram ထဲက ဖွင့်မှ Reward ရပါမည်။ (Open inside Telegram to claim.)' });
     }
@@ -492,7 +552,7 @@ async function createApp() {
       const day = yangonDay();
       const entry = genRateLimit.get(ip);
       const used = entry && entry.day === day ? entry.count : 0;
-      const adUserId = userIdFromInitData(req.body?.initData);
+      const adUserId = verifiedUserIdFromInitData(req.body?.initData);
       const dailyLimit = 10 + (adUserId ? adEntry(adUserId).bonus : 0);
       if (used >= dailyLimit) {
         return res.status(429).json({ success: false, error: 'ဒီနေ့အတွက် အခမဲ့ AI sticker ၁၀ ခု ပြည့်သွားပါပြီ။ မနက်ဖြန် ပြန်စမ်းပါ။ (Daily free limit of 10 AI stickers reached.)' });
@@ -519,10 +579,25 @@ async function createApp() {
   });
 
   // AI GIF Sequence & Frame Generator
+  // QA-35: per-IP daily rate limit (consistent with generate-sticker's
+  // per-IP daily limiter) — this endpoint calls Gemini, so it must not be
+  // unlimited. Attempts count, including failures, to stop abuse loops.
+  const gifRateLimit = new Map<string, { day: string; count: number }>();
+  const GIF_DAILY_LIMIT = 20;
   app.post('/api/generate-gif-sequence', async (req: Request, res: Response) => {
     if (maintenanceBlock(req, res)) return;
     try {
-      const { actionPrompt, effect = 'bounce', fps = 8 } = req.body;
+      const ip = req.ip || req.socket.remoteAddress || 'unknown';
+      const day = yangonDay();
+      const entry = gifRateLimit.get(ip);
+      const used = entry && entry.day === day ? entry.count : 0;
+      if (used >= GIF_DAILY_LIMIT) {
+        return res.status(429).json({ success: false, error: 'ဒီနေ့အတွက် GIF ထုတ်လုပ်မှု အကြိမ်ရေ ပြည့်သွားပါပြီ။ မနက်ဖြန် ပြန်စမ်းပါ။ (Daily GIF limit reached.)' });
+      }
+      gifRateLimit.set(ip, { day, count: used + 1 });
+      const actionPrompt = String(req.body?.actionPrompt || '').slice(0, 500);
+      const effect = String(req.body?.effect || 'bounce').slice(0, 40);
+      const fps = Math.min(30, Math.max(1, Number(req.body?.fps) || 8));
 
       let framePlan = [
         { frameIndex: 0, scale: 1.0, translateY: 0, rotate: 0, opacity: 1 },

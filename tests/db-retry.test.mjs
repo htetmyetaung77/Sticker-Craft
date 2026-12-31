@@ -15,6 +15,6 @@ test('pg connection string strips sslmode so pg emits no SSL-mode warning', () =
   assert.match(store, /ssl: \{ rejectUnauthorized: false \}/);
 });
 test('health reports real DB connection state, not just env presence', () => {
-  assert.match(server, /db: dbStatus\(\)/);
+  assert.match(server, /db: \{ connected: dbConnected, degraded: !dbConnected \}/);
   assert.match(store, /export function dbStatus/);
 });

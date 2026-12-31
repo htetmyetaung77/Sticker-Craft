@@ -60,8 +60,16 @@ export function hasDatabase(): boolean {
   return !!process.env.DATABASE_URL;
 }
 
+let dbMissingWarned = false;
 async function initDb(): Promise<boolean> {
-  if (!process.env.DATABASE_URL) return false;
+  if (!process.env.DATABASE_URL) {
+    // QA-35: never fall back to volatile in-memory storage silently.
+    if (!dbMissingWarned) {
+      dbMissingWarned = true;
+      console.error('DEGRADED: DATABASE_URL not set — admin store is IN-MEMORY ONLY, VIP requests/counters are lost on restart/cold start.');
+    }
+    return false;
+  }
   if (dbReady) return true;
   // A failed init must not lock the app into in-memory mode forever:
   // Neon free compute cold-starts can make the first connect fail.
@@ -108,7 +116,7 @@ async function initDb(): Promise<boolean> {
         // Log/report only the error code, never the connection string.
         lastDbError = String(err?.code || 'connect_failed');
         lastDbFailAt = Date.now();
-        console.error('Admin store: Postgres init failed, using in-memory fallback, will retry:', lastDbError);
+        console.error('DEGRADED: Admin store Postgres init failed (' + lastDbError + ') — IN-MEMORY fallback active, VIP requests/counters are volatile and lost on restart/cold start. Will retry.');
         try { await pool?.end(); } catch { /* ignore */ }
         pool = null;
         dbReady = false;
@@ -152,6 +160,7 @@ export async function createVipRequest(input: Omit<VipRequest, 'status' | 'creat
     );
     return rowToRequest(rows[0]);
   }
+  console.error('DEGRADED: VIP request stored in IN-MEMORY fallback only (DB disconnected) — it will be lost on restart/cold start:', record.id);
   memoryRequests.set(record.id, record);
   return record;
 }
